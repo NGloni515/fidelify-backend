@@ -301,6 +301,10 @@ describe('Customers (e2e)', () => {
       await prisma.transaction.create({
         data: { passId: less.pass.id, type: 'STAMP', amount: 2 },
       });
+      await prisma.pass.update({
+        where: { id: less.pass.id },
+        data: { lastMessage: '¡Feliz cumpleaños, Cliente!' },
+      });
 
       await erase(less.customer.id).expect(204);
 
@@ -311,7 +315,11 @@ describe('Customers (e2e)', () => {
         where: { id: less.pass.id },
         include: { transactions: true },
       });
-      expect(pass).toMatchObject({ status: 'VOIDED', customerId: null });
+      expect(pass).toMatchObject({
+        status: 'VOIDED',
+        customerId: null,
+        lastMessage: null,
+      });
       expect(pass.transactions).toHaveLength(1);
     });
 

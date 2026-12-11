@@ -77,14 +77,19 @@ export function buildApplePassFields(pass: WalletPass) {
         ]
       : [],
     backFields: [
-      // Always present: iOS rings when a field's value changes, so the field has
-      // to be there before the first message.
-      {
-        key: 'message',
-        label: 'Mensajes',
-        value: messageText(pass),
-        changeMessage: '%@',
-      },
+      // On every active card: iOS rings when a field's value changes, so the
+      // field has to be there before the first message. Off a voided one, or
+      // losing its last message would ring the phone.
+      ...(pass.voided
+        ? []
+        : [
+            {
+              key: 'message',
+              label: 'Mensajes',
+              value: messageText(pass),
+              changeMessage: '%@',
+            },
+          ]),
       ...(hasCoupons
         ? [
             {

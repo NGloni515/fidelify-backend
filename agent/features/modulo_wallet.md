@@ -80,9 +80,10 @@ Las dos plataformas muestran lo mismo, tomado de `WalletPass`:
 **Nunca lleva el teléfono ni el correo del cliente.**
 
 Una tarjeta anulada porque el cliente pidió borrar sus datos
-([`modulo_clientes`](modulo_clientes.md)) tampoco lleva su nombre: Apple la
-recibe con `voided: true`, y Google en `INACTIVE` (pasa a las tarjetas
-vencidas) con "Tarjeta anulada" de título.
+([`modulo_clientes`](modulo_clientes.md)) tampoco lleva su nombre ni sus
+mensajes, porque el saludo de cumpleaños lo menciona: Apple la recibe con
+`voided: true`, y Google en `INACTIVE` (pasa a las tarjetas vencidas), con
+"Tarjeta anulada" de título y la lista de mensajes vacía.
 
 ---
 
@@ -149,9 +150,11 @@ saludo, que llega como mensaje.
 
 Sellos, premios y mensajes llevan `changeMessage`: es el texto que iOS muestra
 en la pantalla bloqueada cuando ese valor cambia. En mensajes es el mensaje
-mismo (`%@`). El campo va siempre, con un texto de espera si todavía no hay
-mensajes: así el primero es un cambio de valor y suena. El saludo de cumpleaños
-se guarda ahí mismo (`Pass.lastMessage`), y por eso suena igual.
+mismo (`%@`). El campo va en toda tarjeta activa, con un texto de espera si
+todavía no hay mensajes: así el primero es un cambio de valor y suena. Una
+anulada no lo lleva, para que perder su último mensaje no haga sonar el celular.
+El saludo de cumpleaños se guarda ahí mismo (`Pass.lastMessage`), y por eso
+suena igual.
 
 El ícono es obligatorio para Apple. Se usa uno de respaldo. El logo del
 negocio se lee de la base (`BusinessLogo`) y va como `logo.png` y

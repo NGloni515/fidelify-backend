@@ -140,7 +140,8 @@ export class CustomersService {
     await this.prisma.$transaction([
       this.prisma.pass.updateMany({
         where: { customerId: id },
-        data: { status: 'VOIDED', customerId: null },
+        // The last message can be a birthday greeting, with the name in it.
+        data: { status: 'VOIDED', customerId: null, lastMessage: null },
       }),
       this.prisma.customer.deleteMany({ where }),
     ]);

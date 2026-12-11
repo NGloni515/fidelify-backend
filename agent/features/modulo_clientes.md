@@ -55,10 +55,12 @@ el dueño: el cliente se lo pide al negocio, que es el dueño de los datos.
 - **Sus tarjetas se quedan, anuladas y sin dueño** (`status: VOIDED`,
   `customerId: null`), con todos sus movimientos. Los movimientos nunca se
   borran, y así el negocio no pierde los sellos que ya dio: siguen sumando en
-  el Inicio ([`modulo_inicio`](modulo_inicio.md)).
+  el Inicio ([`modulo_inicio`](modulo_inicio.md)). Pierden su último mensaje
+  (`lastMessage: null`): el saludo de cumpleaños lleva el nombre.
 - **La tarjeta se anula también en el celular**, con el mismo aviso que sigue a
-  un sello: Apple recibe un pase con `voided: true` y sin el nombre, y Google el
-  objeto en `INACTIVE` con "Tarjeta anulada" en lugar del nombre
+  un sello: Apple recibe un pase con `voided: true`, sin el nombre ni los
+  mensajes, y Google el objeto en `INACTIVE`, sin los mensajes y con "Tarjeta
+  anulada" en lugar del nombre
   ([`modulo_wallet`](modulo_wallet.md)).
 - Desde ahí la tarjeta no existe para la caja ("Tarjeta no encontrada") ni para
   los enlaces de Wallet.
