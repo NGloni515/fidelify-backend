@@ -36,7 +36,7 @@ npm run start:dev
 ```
 
 - Inscribirse: `POST /api/public/businesses/heladeria-demo/join`. Repetirlo con
-  el mismo teléfono tiene que devolver el **mismo** `serialNumber`.
+  el mismo teléfono tiene que ser un **409** en español, sin el `serialNumber`.
 - Las rutas de caja piden sesión: `POST /api/auth/login` con el equipo del seed
   (`.env.example`) y el `accessToken` como `Bearer`. Sin él, 401.
 - Dar sellos hasta completar la tarjeta: el último tiene que venir con

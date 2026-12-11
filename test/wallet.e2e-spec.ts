@@ -243,6 +243,31 @@ describe('Wallet (e2e)', () => {
     rmSync(workdir, { recursive: true, force: true });
   });
 
+  it('links a new customer to both wallets', async () => {
+    const res = await request(server())
+      .post('/api/public/businesses/less/join')
+      .send({ name: 'Ana Torres', phone: '0990000001', consent: true })
+      .expect(201);
+
+    const { serialNumber } = res.body;
+    expect(res.body).toMatchObject({
+      appleWalletUrl: `/api/wallet/apple/${serialNumber}`,
+      googleWalletUrl: `/api/wallet/google/${serialNumber}`,
+    });
+  });
+
+  it('gives the owner the links to save a card again, ready for a QR', async () => {
+    const res = await request(server())
+      .get(`/api/customers/${less.customer.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(200);
+
+    expect(res.body.passes[0].walletLinks).toEqual({
+      apple: 'https://api.fidelify.test/api/wallet/apple/FL-LESS',
+      google: 'https://api.fidelify.test/api/wallet/google/FL-LESS',
+    });
+  });
+
   describe('Google Wallet', () => {
     it('redirects to a save link signed by the service account', async () => {
       const res = await request(server())

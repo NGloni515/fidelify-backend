@@ -267,6 +267,7 @@ describe('Customers (e2e)', () => {
               stampsRequired: 3,
               rewardText: '1 helado gratis',
             },
+            walletLinks: { apple: null, google: null },
             movements: [
               {
                 type: 'ADJUST',

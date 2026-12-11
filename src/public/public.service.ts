@@ -1,18 +1,28 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { logoUrl } from '../card/card-rules.js';
-import { PrismaService } from '../prisma/prisma.service.js';
 import { newAuthToken, newSerialNumber } from '../common/serial.js';
+import { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { WalletLinksService } from '../wallet/wallet-links.service.js';
 import { JoinDto } from './join.dto.js';
 
 export const CONSENT_TEXT =
   'Acepto que el negocio guarde mi nombre y datos de contacto para administrar mi tarjeta de fidelidad y enviarme promociones. Puedo pedir que se eliminen en cualquier momento.';
+
+const ALREADY_JOINED =
+  'Ese celular ya tiene una tarjeta. Acércate al mostrador y te ayudan a guardarla otra vez.';
 
 @Injectable()
 export class PublicService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly walletLinks: WalletLinksService,
   ) {}
 
   async getProgramBySlug(slug: string) {
@@ -71,13 +81,11 @@ export class PublicService {
       select: { id: true },
     });
 
-    return this.prisma.$transaction(async (tx) => {
-      const customer = await tx.customer.upsert({
-        where: {
-          businessId_phone: { businessId: business.id, phone: dto.phone },
-        },
-        update: { name: dto.name, email: dto.email ?? undefined },
-        create: {
+    // The phone proves nothing about who typed it: a card that already exists
+    // is never handed out or changed here, only by the owner from the panel.
+    try {
+      const { passes } = await this.prisma.customer.create({
+        data: {
           businessId: business.id,
           name: dto.name,
           phone: dto.phone,
@@ -85,33 +93,32 @@ export class PublicService {
           birthDate: dto.birthDate ? new Date(dto.birthDate) : undefined,
           consentAt: new Date(),
           consentText: CONSENT_TEXT,
-        },
-      });
-
-      const pass = await tx.pass.upsert({
-        where: {
-          programId_customerId: {
-            programId: program.id,
-            customerId: customer.id,
+          passes: {
+            create: {
+              programId: program.id,
+              serialNumber: newSerialNumber(),
+              authToken: newAuthToken(),
+            },
           },
         },
-        update: {},
-        create: {
-          programId: program.id,
-          customerId: customer.id,
-          serialNumber: newSerialNumber(),
-          authToken: newAuthToken(),
-        },
-        select: { serialNumber: true, balance: true },
+        select: { passes: { select: { serialNumber: true, balance: true } } },
       });
-
+      const [pass] = passes;
+      const links = this.walletLinks.paths(pass.serialNumber);
       return {
         serialNumber: pass.serialNumber,
         balance: pass.balance,
         stampsRequired: program.stampsRequired,
-        appleWalletUrl: `/api/wallet/apple/${pass.serialNumber}`,
-        googleWalletUrl: `/api/wallet/google/${pass.serialNumber}`,
+        appleWalletUrl: links.apple,
+        googleWalletUrl: links.google,
       };
-    });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      )
+        throw new ConflictException(ALREADY_JOINED);
+      throw error;
+    }
   }
 }

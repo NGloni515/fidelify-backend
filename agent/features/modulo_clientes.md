@@ -39,6 +39,11 @@ reglas de sellos, en [`modulo_sellos`](modulo_sellos.md).
   aquí.
 - La ficha trae los **últimos 100 movimientos** de cada tarjeta, el más nuevo
   primero, con el nombre de quien los hizo.
+- **La ficha trae los enlaces para guardar la tarjeta otra vez** (`walletLinks`),
+  para quien la perdió o cambió de celular. Solo los ve el dueño: quien abre uno
+  se queda con la tarjeta, sus sellos y sus premios. Van completos, sobre
+  `PUBLIC_API_URL`, porque el panel los pone en un QR. Es `null` el de una
+  plataforma sin credenciales, y los dos si `PUBLIC_API_URL` no es `https://`.
 - **Nunca sale `authToken`**, ni `consentText`: de la evidencia de
   consentimiento la pantalla solo muestra la fecha.
 
@@ -122,6 +127,7 @@ Body: `{ "query"?: "…", "page"?: 1 }`, los dos opcionales. 200.
       "balance": 2,
       "rewardsReady": 0,
       "program": { "name": "Tarjeta de sellos", "stampsRequired": 8, "rewardText": "1 helado gratis" },
+      "walletLinks": { "apple": "https://…/api/wallet/apple/FL-…", "google": null },
       "movements": [
         { "type": "ADJUST", "amount": -1, "note": "Sello de más", "at": "…", "staffName": "Dueña" },
         { "type": "STAMP", "amount": 2, "note": null, "at": "…", "staffName": "Caja" }

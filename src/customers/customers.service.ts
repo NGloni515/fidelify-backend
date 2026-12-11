@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { StaffSession } from '../auth/staff-session.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { WalletLinksService } from '../wallet/wallet-links.service.js';
 import { WalletNotifierService } from '../wallet/wallet-notifier.service.js';
 import type { SearchCustomersDto } from './dto/search-customers.dto.js';
 
@@ -70,6 +71,7 @@ export class CustomersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly wallet: WalletNotifierService,
+    private readonly walletLinks: WalletLinksService,
   ) {}
 
   async search(staff: StaffSession, dto: SearchCustomersDto) {
@@ -119,6 +121,7 @@ export class CustomersService {
       joinedAt: createdAt,
       passes: passes.map(({ transactions, ...pass }) => ({
         ...pass,
+        walletLinks: this.walletLinks.urls(pass.serialNumber),
         movements: transactions.map(({ staff: by, createdAt: at, ...m }) => ({
           ...m,
           at,

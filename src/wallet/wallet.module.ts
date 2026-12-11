@@ -4,6 +4,7 @@ import { ApnsClient } from './apple/apns-client.js';
 import { AppleWalletService } from './apple/apple-wallet.service.js';
 import { AppleWebServiceController } from './apple/apple-web-service.controller.js';
 import { GoogleWalletService } from './google/google-wallet.service.js';
+import { WalletLinksService } from './wallet-links.service.js';
 import { WalletNotifierService } from './wallet-notifier.service.js';
 import { WalletPassService } from './wallet-pass.service.js';
 import { WalletController } from './wallet.controller.js';
@@ -16,8 +17,9 @@ import { WalletController } from './wallet.controller.js';
     GoogleWalletService,
     AppleWalletService,
     ApnsClient,
+    WalletLinksService,
     WalletNotifierService,
   ],
-  exports: [WalletNotifierService],
+  exports: [WalletLinksService, WalletNotifierService],
 })
 export class WalletModule {}

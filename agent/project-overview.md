@@ -189,10 +189,10 @@ que nadie puede explicarle al dueño del negocio.
 El saldo se guarda solo si nadie lo cambió desde que se leyó (bloqueo
 optimista). Ver `modulo_sellos.md`.
 
-### 4. Inscribirse dos veces devuelve la misma tarjeta
+### 4. Un teléfono, una tarjeta, y no se entrega dos veces
 
-La inscripción es idempotente por teléfono: no duplica al cliente ni le crea una
-segunda tarjeta.
+Inscribirse otra vez con el mismo teléfono no duplica al cliente ni devuelve su
+tarjeta: responde 409. La recupera en el mostrador, con el dueño.
 
 ### 5. Sin consentimiento no hay cliente
 

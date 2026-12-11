@@ -18,6 +18,7 @@ mantenerla al día después de cada sello y hacer llegar los mensajes del dueño
 | `src/wallet/wallet.controller.ts` | Los dos enlaces que abre el cliente |
 | `src/wallet/wallet-pass.ts` | `WalletPass`: lo que la tarjeta muestra, y sus textos |
 | `src/wallet/wallet-pass.service.ts` | Carga un `WalletPass` de la base |
+| `src/wallet/wallet-links.service.ts` | Los enlaces de una tarjeta, `null` el de una plataforma sin credenciales |
 | `src/wallet/wallet-notifier.service.ts` | Avisa a las dos billeteras tras un sello, un canje o un borrado, y reparte los mensajes del dueño |
 | `src/wallet/secrets.ts` | `readSecret()`: lee un certificado o una llave de una variable |
 | `src/wallet/google/google-pass.ts` | Arma la clase y el objeto de Google (puro) |
@@ -36,7 +37,8 @@ mantenerla al día después de cada sello y hacer llegar los mensajes del dueño
 Cada plataforma se activa sola cuando tiene **todas** sus variables. Mientras
 falte alguna:
 
-- su enlace responde 501 "… todavía no está configurado";
+- su enlace responde 501 "… todavía no está configurado", y ni la inscripción
+  ni la ficha del cliente lo ofrecen: llega en `null`;
 - dar sellos y canjear funcionan igual: el aviso a esa billetera se omite.
 
 Las dos son independientes: puede estar Google y no Apple.
@@ -52,9 +54,10 @@ Las dos son independientes: puede estar Google y no Apple.
 
 **Estas rutas son un contrato.** La inscripción las devuelve como
 `appleWalletUrl` y `googleWalletUrl`, y la página pública las pone tal cual en
-dos enlaces. Las abre el navegador del cliente con una navegación normal: sin
-cabeceras, sin token, sin sesión. Lo único que identifica la tarjeta es el
-serial en la URL.
+sus enlaces. El panel las pone en un QR, desde la ficha del cliente
+([`modulo_clientes`](modulo_clientes.md)). Las abre el navegador del cliente con
+una navegación normal: sin cabeceras, sin token, sin sesión. Lo único que
+identifica la tarjeta es el serial en la URL.
 
 Una tarjeta inexistente, anulada o de un negocio inactivo responde 404.
 
@@ -297,5 +300,5 @@ rechaza sin dar explicación.
 - **Los sellos son texto.** No hay una imagen con los círculos llenos.
 - **Cambiar el nombre del negocio.** No hay pantalla para hacerlo. Si se
   cambia en la base, las tarjetas se enteran en su próxima actualización.
-- **Un botón por plataforma.** La página pública muestra los dos a cualquier
-  celular.
+- **Un botón por plataforma.** La página pública muestra a cualquier celular los
+  de las plataformas configuradas, sea iPhone o Android.
