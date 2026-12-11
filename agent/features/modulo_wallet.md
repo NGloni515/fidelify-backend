@@ -105,8 +105,8 @@ la API al inscribir, y no queda nada creado por enlaces que nadie abrió.
 ### Actualizar
 
 Tras un sello, un canje o un borrado, `PATCH …/genericobject/<id>` con lo que
-puede cambiar: los textos del saldo, el título (el nombre del cliente) y el
-estado.
+puede cambiar: los textos del saldo y de los cupones, el título (el nombre del
+cliente) y el estado. Un `PATCH` no hace sonar el celular.
 
 - **404 es normal**: el cliente nunca guardó la tarjeta en Google. Se ignora.
 - Si completó la tarjeta, además `POST …/addMessage` con
@@ -133,7 +133,12 @@ Un pase `storeCard` firmado con `passkit-generator`.
 | Cabecera | Sellos |
 | Principal | Al completar |
 | Secundarios | Cliente · Premios |
-| Reverso | Mensajes · Cómo funciona · Código de la tarjeta · "Tarjeta digital por Fidelify" |
+| Auxiliar | Cupón: el nombre del cupón, o "3 cupones". Solo si hay |
+| Reverso | Mensajes · Cupones (si hay) · Cómo funciona · Código de la tarjeta · "Tarjeta digital por Fidelify" |
+
+Los cupones son los que el cliente todavía puede usar, con sus fechas y su tope
+([`modulo_cupones`](modulo_cupones.md)). **No llevan `changeMessage`**: un
+cupón nuevo aparece sin hacer sonar el celular.
 
 Sellos, premios y mensajes llevan `changeMessage`: es el texto que iOS muestra
 en la pantalla bloqueada cuando ese valor cambia. En mensajes es el mensaje
@@ -178,14 +183,25 @@ Las rutas, los códigos de respuesta y la cabecera `Authorization: ApplePass
 ## El aviso tras un sello
 
 `PassesService` llama a `WalletNotifierService.passChanged()` después de guardar
-el sello o el canje, y `CustomersService` después de borrar los datos de un
-cliente.
+el sello o el canje, `CouponsService` después de canjear un cupón, y
+`CustomersService` después de borrar los datos de un cliente.
 
 - **Nunca falla y nunca tarda más de 4 segundos.** El sello ya está guardado y
   hay una cajera esperando: si Google o Apple no responden, se registra el error
   y se sigue.
 - **Se espera, no se lanza en segundo plano.** En un hosting serverless el
   proceso puede congelarse apenas sale la respuesta, y el aviso se perdería.
+
+## Un cupón en todas las tarjetas
+
+`CouponsService` llama a `WalletNotifierService.businessChanged()` después de
+crear o terminar un cupón, con el `updatedAt` de las tarjetas activas del
+negocio ya marcado.
+
+- **Google**: el `PATCH` de cada tarjeta activa, de 10 en 10.
+- **Apple**: un push a cada iPhone que tiene una tarjeta del negocio.
+- **Nunca falla y no tiene tope de tiempo total**, como un mensaje. Lo que no
+  llegó se registra.
 
 ## Un mensaje a muchas tarjetas
 
@@ -262,8 +278,8 @@ rechaza sin dar explicación.
   no hay subida de imágenes.
 - **Los sellos son texto.** No hay una imagen con los círculos llenos.
 - **Cambios de marca.** Si el negocio cambia sus colores o su nombre, en Apple
-  las tarjetas ya guardadas se enteran recién en su próximo sello; en Google no
-  se enteran, porque la actualización solo manda el saldo, el nombre y el
-  estado.
+  las tarjetas ya guardadas se enteran recién en su próxima actualización; en
+  Google no se enteran, porque la actualización solo manda el saldo, los
+  cupones, el nombre y el estado.
 - **Un botón por plataforma.** La página pública muestra los dos a cualquier
   celular.

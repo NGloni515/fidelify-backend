@@ -39,9 +39,9 @@ carpeta que agrupa los repos (`../design-system.md`).
 - @agent/ai-interaction.md
 
 Detalle por módulo en `agent/features/`:
-`modulo_auth.md`, `modulo_clientes.md`, `modulo_equipo.md`, `modulo_inicio.md`,
-`modulo_inscripcion.md`, `modulo_mensajes.md`, `modulo_sellos.md`,
-`modulo_wallet.md`.
+`modulo_auth.md`, `modulo_clientes.md`, `modulo_cupones.md`, `modulo_equipo.md`,
+`modulo_inicio.md`, `modulo_inscripcion.md`, `modulo_mensajes.md`,
+`modulo_sellos.md`, `modulo_wallet.md`.
 
 ## Comandos
 
@@ -144,11 +144,12 @@ src/passes/            sellos y canjes (caja), y el ajuste del dueño
 src/customers/         clientes: lista, búsqueda, ficha y borrado de datos, para el dueño
 src/dashboard/         inicio del dueño: conteos, quiénes vienen más y quiénes dejaron de venir
 src/notifications/     mensajes del dueño al celular de sus clientes, con su freno
+src/coupons/           cupones: el dueño los crea y la caja los canjea
 src/wallet/            tarjeta en Apple Wallet y Google Wallet, y su actualización
 secrets/               certificados y llaves de Wallet en local; ignorado por git
-src/prisma/            PrismaService, módulo global
+src/prisma/            PrismaService, módulo global, y cómo reconocer un choque de transacciones
 src/config/            validación de variables de entorno
-src/common/            generación de serial y token
+src/common/            generación de serial y token, y la zona horaria de los negocios
 ```
 
 ## Variables de entorno
@@ -211,7 +212,8 @@ Un negocio de muestra que vive en producción para enseñar el producto:
 **Heladería Demo** (`slug` `demo`), con dueña (`demo@fidelifyec.com`), cajera
 (`demo-caja@fidelifyec.com`) y siete clientes con historial, cuyas tarjetas
 tienen códigos fijos (`FL-DEMO-CAMILA`, `FL-DEMO-LUIS`…). Uno, Pedro, dejó de
-venir hace más de 30 días, para que el Inicio tenga a quién mostrar.
+venir hace más de 30 días, para que el Inicio tenga a quién mostrar. Hay un
+cupón vigente que Andrés y Jorge ya usaron, y otro que ya terminó.
 
 - **Se arma en código**, en `prisma/demo-data.ts`. Cuando una funcionalidad
   nueva necesite datos para lucirse en la demo, se agregan ahí.

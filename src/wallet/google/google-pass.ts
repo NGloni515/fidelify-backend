@@ -1,4 +1,6 @@
 import {
+  couponsLabel,
+  couponsText,
   rewardsText,
   stampsText,
   VOIDED_TEXT,
@@ -53,6 +55,15 @@ export function buildGoogleUpdate(pass: WalletPass) {
         body: rewardsText(pass.rewardsReady),
       },
       { id: 'reward', header: 'Al completar', body: pass.program.rewardText },
+      ...(pass.coupons.length > 0
+        ? [
+            {
+              id: 'coupons',
+              header: couponsLabel(pass.coupons),
+              body: couponsText(pass.coupons),
+            },
+          ]
+        : []),
     ],
   };
 }

@@ -66,9 +66,10 @@ model StaffUser {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @default(now()) @updatedAt
 
-  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  branch       Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  transactions Transaction[]
+  business          Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch            Branch?            @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  transactions      Transaction[]
+  couponRedemptions CouponRedemption[]
 
   @@index([businessId])
 }
@@ -116,8 +117,9 @@ model Customer {
   consentText String
   createdAt   DateTime  @default(now())
 
-  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  passes   Pass[]
+  business          Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  passes            Pass[]
+  couponRedemptions CouponRedemption[]
 
   @@unique([businessId, phone])
   @@index([businessId])
@@ -187,27 +189,31 @@ model Coupon {
   businessId String
   title      String // "2x1 en conos"
   details    String?
-  startsAt   DateTime
-  expiresAt  DateTime
-  maxUses    Int? // null = unlimited
+  startsAt   DateTime // the start of its first day in the business's time zone
+  expiresAt  DateTime // exclusive: the start of the day after its last one, or when it was ended early
+  maxUses    Int? // across all customers; null = unlimited
   createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   business    Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
   redemptions CouponRedemption[]
 
-  @@index([businessId])
+  @@index([businessId, expiresAt])
 }
 
+// One per customer and coupon: a customer uses each coupon once.
 model CouponRedemption {
   id         String   @id @default(uuid())
   couponId   String
-  customerId String?
+  customerId String? // null once the customer's data is erased; the use still counts
   staffId    String?
   createdAt  DateTime @default(now())
 
-  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  coupon   Coupon     @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  customer Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  staff    StaffUser? @relation(fields: [staffId], references: [id], onDelete: SetNull)
 
-  @@index([couponId])
+  @@unique([couponId, customerId])
 }
 
 // ---------- Apple Wallet: devices registered for updates ----------

@@ -5,6 +5,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { StaffSession } from '../auth/staff-session.js';
+import { TIME_ZONE } from '../common/time-zone.js';
+import { couponDays } from '../coupons/coupon-rules.js';
+import { openCoupons } from '../coupons/open-coupons.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { WalletNotifierService } from '../wallet/wallet-notifier.service.js';
 import { applyAdjust, applyRedeem, applyStamp } from './stamp-rules.js';
@@ -20,9 +23,30 @@ export class PassesService {
     private readonly wallet: WalletNotifierService,
   ) {}
 
-  async findForCashier(serialNumber: string, staff: StaffSession) {
-    const { id: _id, ...pass } = await this.findOwned(serialNumber, staff);
-    return pass;
+  async findForCashier(
+    serialNumber: string,
+    staff: StaffSession,
+    now = new Date(),
+  ) {
+    const {
+      id: _id,
+      customerId,
+      ...pass
+    } = await this.findOwned(serialNumber, staff);
+    const open = customerId
+      ? ((
+          await openCoupons(this.prisma, staff.business.id, [customerId], now)
+        ).get(customerId) ?? [])
+      : [];
+    const coupons = open
+      .filter((coupon) => coupon.startsAt <= now)
+      .map((coupon) => ({
+        id: coupon.id,
+        title: coupon.title,
+        details: coupon.details,
+        endsOn: couponDays(coupon, TIME_ZONE).endsOn,
+      }));
+    return { ...pass, coupons };
   }
 
   async stamp(serialNumber: string, staff: StaffSession, count = 1) {
@@ -123,6 +147,7 @@ export class PassesService {
         serialNumber: true,
         balance: true,
         rewardsReady: true,
+        customerId: true,
         customer: { select: { name: true, phone: true } },
         program: {
           select: { name: true, stampsRequired: true, rewardText: true },

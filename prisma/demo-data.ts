@@ -1,5 +1,8 @@
 import { hashPassword } from '../src/auth/password.js';
 import { newAuthToken } from '../src/common/serial.js';
+import { TIME_ZONE } from '../src/common/time-zone.js';
+import { addDays, dayStart } from '../src/coupons/coupon-rules.js';
+import { localDay } from '../src/dashboard/dashboard-rules.js';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
 import { CONSENT_TEXT } from '../src/public/public.service.js';
 
@@ -85,6 +88,41 @@ const CUSTOMERS: DemoCustomer[] = [
   },
 ];
 
+interface DemoCoupon {
+  title: string;
+  details?: string;
+  // Days from today, in Ecuador: the first and the last one it applies.
+  from: number;
+  to: number;
+  maxUses?: number;
+  usedBy: { code: string; daysAgo: number }[];
+}
+
+const COUPONS: DemoCoupon[] = [
+  {
+    title: '2x1 en conos',
+    details: 'Pide dos conos de una bola y paga uno.',
+    from: -3,
+    to: 25,
+    maxUses: 50,
+    usedBy: [
+      { code: 'ANDRES', daysAgo: 2 },
+      { code: 'JORGE', daysAgo: 1 },
+    ],
+  },
+  {
+    title: 'Topping gratis',
+    details: 'Por el Día del Niño, en cualquier helado.',
+    from: -20,
+    to: -14,
+    usedBy: [
+      { code: 'CAMILA', daysAgo: 19 },
+      { code: 'LUIS', daysAgo: 17 },
+      { code: 'MARIA', daysAgo: 15 },
+    ],
+  },
+];
+
 export interface DemoCard {
   serialNumber: string;
   customerName: string;
@@ -156,6 +194,7 @@ export async function resetDemo(
       ]);
 
       const cards: DemoCard[] = [];
+      const customerIds = new Map<string, string>();
       for (const c of CUSTOMERS) {
         const joinedAt = new Date(now.getTime() - c.joinedDaysAgo * DAY);
         const held = c.stamps + (c.adjustment?.stamps ?? 0);
@@ -173,6 +212,7 @@ export async function resetDemo(
             createdAt: joinedAt,
           },
         });
+        customerIds.set(c.code, customer.id);
         const pass = await db.pass.create({
           data: {
             programId: program.id,
@@ -232,6 +272,28 @@ export async function resetDemo(
           customerName: c.name,
           balance,
           rewardsReady,
+        });
+      }
+
+      const today = localDay(now, TIME_ZONE);
+      for (const coupon of COUPONS) {
+        await db.coupon.create({
+          data: {
+            businessId: business.id,
+            title: coupon.title,
+            details: coupon.details,
+            maxUses: coupon.maxUses,
+            startsAt: dayStart(addDays(today, coupon.from), TIME_ZONE),
+            expiresAt: dayStart(addDays(today, coupon.to + 1), TIME_ZONE),
+            createdAt: dayStart(addDays(today, coupon.from - 1), TIME_ZONE),
+            redemptions: {
+              create: coupon.usedBy.map(({ code, daysAgo }) => ({
+                customerId: customerIds.get(code),
+                staffId: cashier.id,
+                createdAt: new Date(now.getTime() - daysAgo * DAY),
+              })),
+            },
+          },
         });
       }
       return { stampsRequired: STAMPS_REQUIRED, cards };

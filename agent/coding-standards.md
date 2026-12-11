@@ -100,11 +100,11 @@ la función y guarda. El modelo es `src/passes/stamp-rules.ts`.
 - Producción corre `prisma migrate deploy` antes de arrancar la app.
 - Todo modelo lleva `createdAt`. Los que se editan llevan además
   `updatedAt @updatedAt`.
-- **Una regla que cuenta filas antes de insertar** (el freno de mensajes) va en
-  una transacción `Serializable`, reintentada cuando `isWriteConflict()`
-  reconoce el choque (`src/prisma/write-conflict.ts`). Con el aislamiento por
-  defecto, dos peticiones a la vez cuentan lo mismo y pasan las dos
-  (`NotificationsService.reserve`).
+- **Una regla que cuenta filas antes de insertar** (el freno de mensajes, el
+  tope de usos de un cupón) va en una transacción `Serializable`, reintentada
+  cuando `isWriteConflict()` reconoce el choque (`src/prisma/write-conflict.ts`).
+  Con el aislamiento por defecto, dos peticiones a la vez cuentan lo mismo y
+  pasan las dos (`NotificationsService.reserve`, `CouponsService.reserve`).
 - **El choque no siempre llega como `P2034`.** Prisma lo traduce así cuando
   salta en una consulta; si salta al hacer `COMMIT`, llega como un
   `DriverAdapterError` del adaptador `pg`, de tipo `TransactionWriteConflict`.
@@ -174,7 +174,8 @@ Dos capas, las dos con **Vitest**:
     Supertest cada petición llega cuando la anterior ya terminó. Y antes de la
     carrera abre una conexión por participante (`pg_sleep` en paralelo): si
     no, la primera termina antes de que las demás se conecten, y el test pasa
-    aunque la regla no funcione (`test/notifications.e2e-spec.ts`).
+    aunque la regla no funcione (`test/notifications.e2e-spec.ts`,
+    `test/coupons.e2e-spec.ts`).
   - **Los tests no dependen del `.env` de quien los corre.** `test/test-env.ts`
     fija cada variable que cambia el comportamiento, y deja en blanco las de
     Wallet para que las credenciales reales nunca firmen nada en un test.
@@ -207,7 +208,7 @@ se abren PRs masivos de limpieza.
 | Qué | Dónde |
 |---|---|
 | Comentarios en español y docstrings que narran | `src/public/`, `src/common/`, `src/config/` |
-| `Branch`, `Customer` y `Coupon` se editan y no tienen `updatedAt` | `prisma/schema.prisma` |
+| `Branch` y `Customer` se editan y no tienen `updatedAt` | `prisma/schema.prisma` |
 | `name` y `email` responden con el mensaje en inglés de `class-validator` | `src/public/join.dto.ts` |
 
 ## Documentación de agente

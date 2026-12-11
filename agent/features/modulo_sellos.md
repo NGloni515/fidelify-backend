@@ -176,9 +176,16 @@ Solo lo que la pantalla de caja muestra. **Ningún id interno y nunca
   "balance": 3,
   "rewardsReady": 0,
   "customer": { "name": "…", "phone": "…" },
-  "program": { "name": "…", "stampsRequired": 8, "rewardText": "1 helado gratis" }
+  "program": { "name": "…", "stampsRequired": 8, "rewardText": "1 helado gratis" },
+  "coupons": [
+    { "id": "…", "title": "2x1 en conos", "details": null, "endsOn": "2027-02-14" }
+  ]
 }
 ```
+
+`coupons` son los cupones vigentes que este cliente todavía no usó. Se canjean
+con `POST /passes/:serial/coupons/:couponId/redeem`
+([`modulo_cupones`](modulo_cupones.md)).
 
 ### `POST /passes/:serial/stamp`
 
