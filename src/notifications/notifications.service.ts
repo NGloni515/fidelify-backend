@@ -13,6 +13,7 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { NotificationAudience } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { isWriteConflict } from '../prisma/write-conflict.js';
 import { WalletNotifierService } from '../wallet/wallet-notifier.service.js';
 import { SendNotificationDto } from './dto/send-notification.dto.js';
 import {
@@ -161,10 +162,7 @@ export class NotificationsService {
           { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         );
       } catch (error) {
-        const conflict =
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === 'P2034';
-        if (!conflict) throw error;
+        if (!isWriteConflict(error)) throw error;
         if (attempt >= MAX_ATTEMPTS)
           throw new ConflictException(
             'No se pudo enviar el mensaje. Vuelve a intentarlo.',

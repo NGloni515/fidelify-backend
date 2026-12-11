@@ -51,7 +51,9 @@ móviles (24 horas y 7 días hacia atrás desde ahora).
 - **Dos envíos a la vez no pasan los dos.** El chequeo y el guardado van en una
   transacción `Serializable`: Postgres aborta una, y al reintentarla ya ve el
   mensaje de la otra. Un sello que cae en una de las tarjetas a mitad del envío
-  también la aborta, y el reintento sigue. Tras tres intentos, 409.
+  también la aborta, y el reintento sigue. Tras tres intentos, 409. El choque
+  se reconoce con `isWriteConflict()` (ver *Base de datos* en
+  `agent/coding-standards.md`).
 - **Un grupo vacío no gasta el tope**: responde 400 antes de guardar nada.
 
 ---

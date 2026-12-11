@@ -198,9 +198,9 @@ describe('Notifications (e2e)', () => {
     expect(await prisma.notification.count()).toBe(2);
   });
 
-  it('lets only one of two messages sent at the same time go', async () => {
-    // Straight to the service: over HTTP the second request arrives after the
-    // first one is saved, and the two never overlap.
+  it('lets only one of several messages sent at the same time go', async () => {
+    // Straight to the service: over HTTP each request arrives after the one
+    // before is saved, and they never overlap.
     const owner = await prisma.staffUser.findFirstOrThrow({
       where: { businessId: less.business.id, role: 'OWNER' },
     });
@@ -209,18 +209,34 @@ describe('Notifications (e2e)', () => {
       business: { id: less.business.id, name: 'Less', slug: 'less' },
     };
     const service = app.get(NotificationsService);
+    // Two groups with nobody in common: they collide only on the limit.
+    await addCustomer(less, 'ana', { joinedDaysAgo: 40 });
+    await addCustomer(less, 'bruno', { balance: 2 });
+    const sends = [
+      { message: 'Uno', audience: 'LAPSED' },
+      { message: 'Dos', audience: 'ONE_STAMP_LEFT' },
+      { message: 'Tres', audience: 'LAPSED' },
+      { message: 'Cuatro', audience: 'ONE_STAMP_LEFT' },
+    ] as const;
+    // Opens a connection for each in advance, as a busy server has them:
+    // otherwise the first one is done before the rest get to connect.
+    await Promise.all(
+      sends.map(() => prisma.$executeRaw`SELECT pg_sleep(0.05)`),
+    );
 
-    const results = await Promise.allSettled([
-      service.send(staff, { message: 'Uno', audience: 'ALL' }),
-      service.send(staff, { message: 'Dos', audience: 'ALL' }),
-    ]);
+    const results = await Promise.allSettled(
+      sends.map((dto) => service.send(staff, dto)),
+    );
 
     const statuses = results.map((result) =>
       result.status === 'fulfilled'
         ? 201
         : (result.reason as HttpException).getStatus(),
     );
-    expect(statuses.sort()).toEqual([201, 429]);
+    // The rest hit the limit, or lost every retry to the others.
+    expect(
+      statuses.filter((status) => status !== 429 && status !== 409),
+    ).toEqual([201]);
     expect(await prisma.notification.count()).toBe(1);
   });
 
