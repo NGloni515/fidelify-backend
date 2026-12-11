@@ -18,6 +18,7 @@ mantenerla al día después de cada sello y hacer llegar los mensajes del dueño
 | `src/wallet/wallet.controller.ts` | Los dos enlaces que abre el cliente |
 | `src/wallet/wallet-pass.ts` | `WalletPass`: lo que la tarjeta muestra, y sus textos |
 | `src/wallet/wallet-pass.service.ts` | Carga un `WalletPass` de la base |
+| `src/wallet/wallet-links.service.ts` | Los enlaces de una tarjeta, `null` el de una plataforma sin credenciales |
 | `src/wallet/wallet-notifier.service.ts` | Avisa a las dos billeteras tras un sello, un canje o un borrado, y reparte los mensajes del dueño |
 | `src/wallet/secrets.ts` | `readSecret()`: lee un certificado o una llave de una variable |
 | `src/wallet/google/google-pass.ts` | Arma la clase y el objeto de Google (puro) |
@@ -36,7 +37,8 @@ mantenerla al día después de cada sello y hacer llegar los mensajes del dueño
 Cada plataforma se activa sola cuando tiene **todas** sus variables. Mientras
 falte alguna:
 
-- su enlace responde 501 "… todavía no está configurado";
+- su enlace responde 501 "… todavía no está configurado", y ni la inscripción
+  ni la ficha del cliente lo ofrecen: llega en `null`;
 - dar sellos y canjear funcionan igual: el aviso a esa billetera se omite.
 
 Las dos son independientes: puede estar Google y no Apple.
@@ -52,9 +54,10 @@ Las dos son independientes: puede estar Google y no Apple.
 
 **Estas rutas son un contrato.** La inscripción las devuelve como
 `appleWalletUrl` y `googleWalletUrl`, y la página pública las pone tal cual en
-dos enlaces. Las abre el navegador del cliente con una navegación normal: sin
-cabeceras, sin token, sin sesión. Lo único que identifica la tarjeta es el
-serial en la URL.
+sus enlaces. El panel las pone en un QR, desde la ficha del cliente
+([`modulo_clientes`](modulo_clientes.md)). Las abre el navegador del cliente con
+una navegación normal: sin cabeceras, sin token, sin sesión. Lo único que
+identifica la tarjeta es el serial en la URL.
 
 Una tarjeta inexistente, anulada o de un negocio inactivo responde 404.
 
@@ -80,9 +83,10 @@ Las dos plataformas muestran lo mismo, tomado de `WalletPass`:
 **Nunca lleva el teléfono ni el correo del cliente.**
 
 Una tarjeta anulada porque el cliente pidió borrar sus datos
-([`modulo_clientes`](modulo_clientes.md)) tampoco lleva su nombre: Apple la
-recibe con `voided: true`, y Google en `INACTIVE` (pasa a las tarjetas
-vencidas) con "Tarjeta anulada" de título.
+([`modulo_clientes`](modulo_clientes.md)) tampoco lleva su nombre ni sus
+mensajes, porque el saludo de cumpleaños lo menciona: Apple la recibe con
+`voided: true`, y Google en `INACTIVE` (pasa a las tarjetas vencidas), con
+"Tarjeta anulada" de título y la lista de mensajes vacía.
 
 ---
 
@@ -149,9 +153,11 @@ saludo, que llega como mensaje.
 
 Sellos, premios y mensajes llevan `changeMessage`: es el texto que iOS muestra
 en la pantalla bloqueada cuando ese valor cambia. En mensajes es el mensaje
-mismo (`%@`). El campo va siempre, con un texto de espera si todavía no hay
-mensajes: así el primero es un cambio de valor y suena. El saludo de cumpleaños
-se guarda ahí mismo (`Pass.lastMessage`), y por eso suena igual.
+mismo (`%@`). El campo va en toda tarjeta activa, con un texto de espera si
+todavía no hay mensajes: así el primero es un cambio de valor y suena. Una
+anulada no lo lleva, para que perder su último mensaje no haga sonar el celular.
+El saludo de cumpleaños se guarda ahí mismo (`Pass.lastMessage`), y por eso
+suena igual.
 
 El ícono es obligatorio para Apple. Se usa uno de respaldo. El logo del
 negocio se lee de la base (`BusinessLogo`) y va como `logo.png` y
@@ -185,6 +191,8 @@ Las rutas, los códigos de respuesta y la cabecera `Authorization: ApplePass
   bajó.
 - Si APNs responde 410, ese dispositivo ya no tiene la tarjeta: se borra su
   registro.
+- Cada push tiene 10 segundos de tope. Si la conexión con APNs falla o se corta,
+  el aviso se registra como perdido y la API sigue.
 
 ---
 
@@ -224,7 +232,7 @@ del cambio, marcan el `updatedAt` de las tarjetas activas del negocio
 tarjetas del grupo, después de guardar el mensaje en cada una.
 
 - **No tiene tope de tiempo total**: el dueño espera para saber a cuántos llegó.
-  Lo acotan los 10 segundos por llamada a Google.
+  Lo acotan los 10 segundos por llamada a Google y por push a Apple.
 - **Nunca falla**: el mensaje ya está guardado. Lo que no llegó se registra y no
   cuenta.
 - Devuelve las tarjetas que lo recibieron en al menos una billetera. En Apple,
@@ -292,5 +300,5 @@ rechaza sin dar explicación.
 - **Los sellos son texto.** No hay una imagen con los círculos llenos.
 - **Cambiar el nombre del negocio.** No hay pantalla para hacerlo. Si se
   cambia en la base, las tarjetas se enteran en su próxima actualización.
-- **Un botón por plataforma.** La página pública muestra los dos a cualquier
-  celular.
+- **Un botón por plataforma.** La página pública muestra a cualquier celular los
+  de las plataformas configuradas, sea iPhone o Android.

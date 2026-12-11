@@ -39,6 +39,11 @@ reglas de sellos, en [`modulo_sellos`](modulo_sellos.md).
   aquí.
 - La ficha trae los **últimos 100 movimientos** de cada tarjeta, el más nuevo
   primero, con el nombre de quien los hizo.
+- **La ficha trae los enlaces para guardar la tarjeta otra vez** (`walletLinks`),
+  para quien la perdió o cambió de celular. Solo los ve el dueño: quien abre uno
+  se queda con la tarjeta, sus sellos y sus premios. Van completos, sobre
+  `PUBLIC_API_URL`, porque el panel los pone en un QR. Es `null` el de una
+  plataforma sin credenciales, y los dos si `PUBLIC_API_URL` no es `https://`.
 - **Nunca sale `authToken`**, ni `consentText`: de la evidencia de
   consentimiento la pantalla solo muestra la fecha.
 
@@ -55,10 +60,12 @@ el dueño: el cliente se lo pide al negocio, que es el dueño de los datos.
 - **Sus tarjetas se quedan, anuladas y sin dueño** (`status: VOIDED`,
   `customerId: null`), con todos sus movimientos. Los movimientos nunca se
   borran, y así el negocio no pierde los sellos que ya dio: siguen sumando en
-  el Inicio ([`modulo_inicio`](modulo_inicio.md)).
+  el Inicio ([`modulo_inicio`](modulo_inicio.md)). Pierden su último mensaje
+  (`lastMessage: null`): el saludo de cumpleaños lleva el nombre.
 - **La tarjeta se anula también en el celular**, con el mismo aviso que sigue a
-  un sello: Apple recibe un pase con `voided: true` y sin el nombre, y Google el
-  objeto en `INACTIVE` con "Tarjeta anulada" en lugar del nombre
+  un sello: Apple recibe un pase con `voided: true`, sin el nombre ni los
+  mensajes, y Google el objeto en `INACTIVE`, sin los mensajes y con "Tarjeta
+  anulada" en lugar del nombre
   ([`modulo_wallet`](modulo_wallet.md)).
 - Desde ahí la tarjeta no existe para la caja ("Tarjeta no encontrada") ni para
   los enlaces de Wallet.
@@ -120,6 +127,7 @@ Body: `{ "query"?: "…", "page"?: 1 }`, los dos opcionales. 200.
       "balance": 2,
       "rewardsReady": 0,
       "program": { "name": "Tarjeta de sellos", "stampsRequired": 8, "rewardText": "1 helado gratis" },
+      "walletLinks": { "apple": "https://…/api/wallet/apple/FL-…", "google": null },
       "movements": [
         { "type": "ADJUST", "amount": -1, "note": "Sello de más", "at": "…", "staffName": "Dueña" },
         { "type": "STAMP", "amount": 2, "note": null, "at": "…", "staffName": "Caja" }

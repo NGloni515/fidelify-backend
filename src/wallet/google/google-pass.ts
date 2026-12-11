@@ -46,6 +46,9 @@ export function buildGoogleClass(issuerId: string, pass: WalletPass) {
 export function buildGoogleUpdate(pass: WalletPass) {
   return {
     state: pass.voided ? 'INACTIVE' : 'ACTIVE',
+    // Google keeps every message it was sent, and one can be a birthday
+    // greeting, with the name in it.
+    ...(pass.voided && { messages: [] }),
     cardTitle: localized(pass.business.name),
     subheader: localized(pass.program.name),
     hexBackgroundColor: pass.business.colors.background,

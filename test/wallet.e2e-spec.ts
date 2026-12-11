@@ -243,6 +243,31 @@ describe('Wallet (e2e)', () => {
     rmSync(workdir, { recursive: true, force: true });
   });
 
+  it('links a new customer to both wallets', async () => {
+    const res = await request(server())
+      .post('/api/public/businesses/less/join')
+      .send({ name: 'Ana Torres', phone: '0990000001', consent: true })
+      .expect(201);
+
+    const { serialNumber } = res.body;
+    expect(res.body).toMatchObject({
+      appleWalletUrl: `/api/wallet/apple/${serialNumber}`,
+      googleWalletUrl: `/api/wallet/google/${serialNumber}`,
+    });
+  });
+
+  it('gives the owner the links to save a card again, ready for a QR', async () => {
+    const res = await request(server())
+      .get(`/api/customers/${less.customer.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(200);
+
+    expect(res.body.passes[0].walletLinks).toEqual({
+      apple: 'https://api.fidelify.test/api/wallet/apple/FL-LESS',
+      google: 'https://api.fidelify.test/api/wallet/google/FL-LESS',
+    });
+  });
+
   describe('Google Wallet', () => {
     it('redirects to a save link signed by the service account', async () => {
       const res = await request(server())
@@ -316,6 +341,7 @@ describe('Wallet (e2e)', () => {
       expect(patch.method).toBe('PATCH');
       expect(JSON.parse(patch.body)).toMatchObject({
         state: 'INACTIVE',
+        messages: [],
         header: { defaultValue: { value: 'Tarjeta anulada' } },
       });
       expect(patch.body).not.toContain('Cliente less');
@@ -600,6 +626,8 @@ describe('Wallet (e2e)', () => {
     it('voids the card in the phone, without the name, when the customer is erased', async () => {
       const list = `/api/wallet/apple/v1/devices/device-1/registrations/${PASS_TYPE_ID}`;
       await register().expect(201);
+      await giveBirthdayCoupon();
+      apns.pushes = [];
       const before = await request(server()).get(list).expect(200);
 
       await erase().expect(204);
@@ -620,7 +648,12 @@ describe('Wallet (e2e)', () => {
         .expect(200);
       const pass = JSON.parse(readPass(res.body, 'pass.json').toString());
       expect(pass.voided).toBe(true);
-      expect(JSON.stringify(pass)).not.toContain('Cliente less');
+      // "Cliente" is the first name the birthday greeting carries.
+      expect(JSON.stringify(pass)).not.toContain('Cliente');
+      // Without its last message the field would change, and ring the phone.
+      expect(pass.storeCard.backFields).not.toContainEqual(
+        expect.objectContaining({ key: 'message' }),
+      );
       await request(server()).get('/api/wallet/apple/FL-LESS').expect(404);
     });
 
