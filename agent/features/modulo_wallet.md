@@ -185,6 +185,8 @@ Las rutas, los códigos de respuesta y la cabecera `Authorization: ApplePass
   bajó.
 - Si APNs responde 410, ese dispositivo ya no tiene la tarjeta: se borra su
   registro.
+- Cada push tiene 10 segundos de tope. Si la conexión con APNs falla o se corta,
+  el aviso se registra como perdido y la API sigue.
 
 ---
 
@@ -224,7 +226,7 @@ del cambio, marcan el `updatedAt` de las tarjetas activas del negocio
 tarjetas del grupo, después de guardar el mensaje en cada una.
 
 - **No tiene tope de tiempo total**: el dueño espera para saber a cuántos llegó.
-  Lo acotan los 10 segundos por llamada a Google.
+  Lo acotan los 10 segundos por llamada a Google y por push a Apple.
 - **Nunca falla**: el mensaje ya está guardado. Lo que no llegó se registra y no
   cuenta.
 - Devuelve las tarjetas que lo recibieron en al menos una billetera. En Apple,
