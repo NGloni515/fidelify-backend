@@ -14,6 +14,7 @@ export interface WalletPass {
   voided: boolean;
   customerName: string | null;
   lastMessage: string | null;
+  coupons: WalletCoupon[];
   program: {
     id: string;
     name: string;
@@ -21,6 +22,15 @@ export interface WalletPass {
     rewardText: string;
   };
   business: { name: string; logoUrl: string | null; colors: BrandColors };
+}
+
+// Days as YYYY-MM-DD in the business's time zone.
+export interface WalletCoupon {
+  title: string;
+  details: string | null;
+  startsOn: string | null; // null once it started
+  endsOn: string;
+  maxUses: number | null;
 }
 
 export interface WalletMessage {
@@ -73,4 +83,45 @@ export function messageText(pass: WalletPass): string {
 export function rewardsText(rewardsReady: number): string {
   if (rewardsReady === 0) return 'Ninguno todavía';
   return rewardsReady === 1 ? '1 por canjear' : `${rewardsReady} por canjear`;
+}
+
+// A calendar day, so printed in UTC: no time zone can move it.
+const calendarDay = new Intl.DateTimeFormat('es-EC', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+const dayText = (day: string) =>
+  calendarDay.format(new Date(`${day}T00:00:00Z`));
+
+function couponPeriodText({ startsOn, endsOn, maxUses }: WalletCoupon) {
+  const days =
+    startsOn === null
+      ? `Hasta el ${dayText(endsOn)}`
+      : startsOn === endsOn
+        ? `Solo el ${dayText(endsOn)}`
+        : `Del ${dayText(startsOn)} al ${dayText(endsOn)}`;
+  if (maxUses === null) return `${days}.`;
+  return maxUses === 1
+    ? `${days}, solo para el primer cliente.`
+    : `${days}, para los primeros ${maxUses.toLocaleString('es-EC')} clientes.`;
+}
+
+export function couponsLabel(coupons: WalletCoupon[]): string {
+  return coupons.length === 1 ? 'Cupón' : 'Cupones';
+}
+
+export function couponsSummary(coupons: WalletCoupon[]): string {
+  return coupons.length === 1 ? coupons[0].title : `${coupons.length} cupones`;
+}
+
+export function couponsText(coupons: WalletCoupon[]): string {
+  return [
+    ...coupons.map((coupon) =>
+      [coupon.title, coupon.details, couponPeriodText(coupon)]
+        .filter(Boolean)
+        .join('\n'),
+    ),
+    `Muestra esta tarjeta en la caja para ${coupons.length === 1 ? 'usarlo' : 'usarlos'}.`,
+  ].join('\n\n');
 }

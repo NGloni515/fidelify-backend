@@ -93,6 +93,7 @@ export class AppleWalletService {
     pkpass.headerFields.push(...fields.headerFields);
     pkpass.primaryFields.push(...fields.primaryFields);
     pkpass.secondaryFields.push(...fields.secondaryFields);
+    pkpass.auxiliaryFields.push(...fields.auxiliaryFields);
     pkpass.backFields.push(...fields.backFields);
     pkpass.setBarcodes(fields.barcode);
     return pkpass.getAsBuffer();

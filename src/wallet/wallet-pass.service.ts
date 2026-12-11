@@ -1,7 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { TIME_ZONE } from '../common/time-zone.js';
+import { couponDays } from '../coupons/coupon-rules.js';
+import { openCoupons, type OpenCoupon } from '../coupons/open-coupons.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { parseBrandColors, type WalletPass } from './wallet-pass.js';
+import {
+  parseBrandColors,
+  type WalletCoupon,
+  type WalletPass,
+} from './wallet-pass.js';
 
 const SELECT = {
   id: true,
@@ -12,17 +19,32 @@ const SELECT = {
   status: true,
   lastMessage: true,
   updatedAt: true,
-  customer: { select: { name: true } },
+  customer: { select: { id: true, name: true } },
   program: {
     select: {
       id: true,
       name: true,
       stampsRequired: true,
       rewardText: true,
-      business: { select: { name: true, logoUrl: true, colors: true } },
+      business: {
+        select: { id: true, name: true, logoUrl: true, colors: true },
+      },
     },
   },
 } satisfies Prisma.PassSelect;
+
+type PassRow = Prisma.PassGetPayload<{ select: typeof SELECT }>;
+
+function toWalletCoupon(coupon: OpenCoupon, now: Date): WalletCoupon {
+  const { startsOn, endsOn } = couponDays(coupon, TIME_ZONE);
+  return {
+    title: coupon.title,
+    details: coupon.details,
+    startsOn: coupon.startsAt > now ? startsOn : null,
+    endsOn,
+    maxUses: coupon.maxUses,
+  };
+}
 
 @Injectable()
 export class WalletPassService {
@@ -37,22 +59,53 @@ export class WalletPassService {
     return this.require({ serialNumber });
   }
 
-  findById(id: string): Promise<WalletPass | null> {
-    return this.find({ id });
+  async findById(id: string): Promise<WalletPass | null> {
+    const [pass] = await this.load({ id });
+    return pass ?? null;
+  }
+
+  findActiveOfBusiness(businessId: string): Promise<WalletPass[]> {
+    return this.load({ status: 'ACTIVE', program: { businessId } });
   }
 
   private async require(where: Prisma.PassWhereInput): Promise<WalletPass> {
-    const pass = await this.find(where);
+    const [pass] = await this.load(where);
     if (!pass) throw new NotFoundException('Tarjeta no encontrada');
     return pass;
   }
 
-  private async find(where: Prisma.PassWhereInput): Promise<WalletPass | null> {
-    const pass = await this.prisma.pass.findFirst({
-      where: { ...where, program: { business: { active: true } } },
+  private async load(where: Prisma.PassWhereInput): Promise<WalletPass[]> {
+    const rows = await this.prisma.pass.findMany({
+      where: { AND: [where, { program: { business: { active: true } } }] },
       select: SELECT,
     });
-    if (!pass) return null;
+    const now = new Date();
+    const couponsByBusiness = new Map<string, Map<string, OpenCoupon[]>>();
+    for (const businessId of new Set(
+      rows.map((row) => row.program.business.id),
+    )) {
+      const customerIds = rows
+        .filter((row) => row.program.business.id === businessId)
+        .flatMap((row) => (row.customer ? [row.customer.id] : []));
+      couponsByBusiness.set(
+        businessId,
+        await openCoupons(this.prisma, businessId, customerIds, now),
+      );
+    }
+    return rows.map((row) => {
+      const coupons = row.customer
+        ? (couponsByBusiness
+            .get(row.program.business.id)
+            ?.get(row.customer.id) ?? [])
+        : [];
+      return this.toWalletPass(
+        row,
+        coupons.map((coupon) => toWalletCoupon(coupon, now)),
+      );
+    });
+  }
+
+  private toWalletPass(pass: PassRow, coupons: WalletCoupon[]): WalletPass {
     const { business, ...program } = pass.program;
     return {
       id: pass.id,
@@ -64,6 +117,7 @@ export class WalletPassService {
       voided: pass.status === 'VOIDED',
       customerName: pass.customer?.name ?? null,
       lastMessage: pass.lastMessage,
+      coupons: pass.status === 'VOIDED' ? [] : coupons,
       program,
       business: {
         name: business.name,

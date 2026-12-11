@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { StaffSession } from '../auth/staff-session.js';
+import { TIME_ZONE } from '../common/time-zone.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { startOfDay, topVisitors } from './dashboard-rules.js';
@@ -10,8 +11,6 @@ import {
   VISIT_TYPES,
 } from './lapsed-customers.js';
 
-// Every business is in Ecuador and Business has no time zone of its own yet.
-const TIME_ZONE = 'America/Guayaquil';
 const TOP_LIMIT = 5;
 const LAPSED_LIMIT = 10;
 

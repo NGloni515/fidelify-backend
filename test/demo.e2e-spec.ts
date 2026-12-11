@@ -73,6 +73,39 @@ describe('Demo (e2e)', () => {
     expect(home.body.topCustomers).toHaveLength(5);
   });
 
+  it('has a running coupon some customers already used, and one that ended', async () => {
+    await reset();
+    const owner = await login(DEMO_OWNER_EMAIL).expect(200);
+    const cashier = await login(DEMO_CASHIER_EMAIL).expect(200);
+    const card = (serial: string) =>
+      request(app.getHttpServer())
+        .get(`/api/passes/${serial}`)
+        .set('Authorization', `Bearer ${cashier.body.accessToken}`)
+        .expect(200);
+
+    const coupons = await request(app.getHttpServer())
+      .get('/api/coupons')
+      .set('Authorization', `Bearer ${owner.body.accessToken}`)
+      .expect(200);
+
+    expect(coupons.body.coupons).toEqual([
+      expect.objectContaining({
+        title: '2x1 en conos',
+        status: 'ACTIVE',
+        uses: 2,
+      }),
+      expect.objectContaining({
+        title: 'Topping gratis',
+        status: 'ENDED',
+        uses: 3,
+      }),
+    ]);
+    expect((await card('FL-DEMO-CAMILA')).body.coupons).toEqual([
+      expect.objectContaining({ title: '2x1 en conos' }),
+    ]);
+    expect((await card('FL-DEMO-ANDRES')).body.coupons).toEqual([]);
+  });
+
   it('keeps every balance consistent with its movements', async () => {
     await reset();
 

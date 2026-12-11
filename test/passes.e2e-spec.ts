@@ -66,6 +66,7 @@ describe('Passes (e2e)', () => {
         stampsRequired: 3,
         rewardText: '1 helado gratis',
       },
+      coupons: [],
     });
     expect(JSON.stringify(res.body)).not.toContain('secret-token');
   });

@@ -5,6 +5,9 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
+import { TIME_ZONE } from '../src/common/time-zone.js';
+import { addDays } from '../src/coupons/coupon-rules.js';
+import { localDay } from '../src/dashboard/dashboard-rules.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { ApnsClient } from '../src/wallet/apple/apns-client.js';
 import {
@@ -16,6 +19,7 @@ import {
 import { WALLET_ENV } from './test-env.js';
 
 const ISSUER_ID = '3388000000000000001';
+const today = () => localDay(new Date(), TIME_ZONE);
 const PASS_TYPE_ID = 'pass.test.fidelify.loyalty';
 
 const binary = (
@@ -70,6 +74,24 @@ describe('Wallet (e2e)', () => {
       .post('/api/notifications')
       .set('Authorization', `Bearer ${ownerToken}`)
       .send({ message, audience: 'ALL' });
+  const createCoupon = () =>
+    request(server())
+      .post('/api/coupons')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        title: '2x1 en conos',
+        details: 'Pide dos conos y paga uno.',
+        startsOn: today(),
+        endsOn: addDays(today(), 7),
+        maxUses: 50,
+      });
+  const couponText = () =>
+    `2x1 en conos\nPide dos conos y paga uno.\nHasta el ${new Intl.DateTimeFormat(
+      'es-EC',
+      { day: 'numeric', month: 'long', timeZone: 'UTC' },
+    ).format(
+      new Date(`${addDays(today(), 7)}T00:00:00Z`),
+    )}, para los primeros 50 clientes.\n\nMuestra esta tarjeta en la caja para usarlo.`;
   // Every object call answers 404: the card is in no Google Wallet.
   const googleHasNoCard = () =>
     fetchMock.mockImplementation(async (url: string) =>
@@ -286,6 +308,22 @@ describe('Wallet (e2e)', () => {
       expect(res.body.reached).toBe(1);
     });
 
+    it('shows a new coupon on the saved card without ringing it', async () => {
+      await createCoupon().expect(201);
+
+      const [patch, ...rest] = googleCalls();
+      expect(rest).toEqual([]);
+      expect(patch.method).toBe('PATCH');
+      expect(patch.url).toBe(
+        `https://walletobjects.googleapis.com/walletobjects/v1/genericobject/${ISSUER_ID}.fidelify_pass_${less.pass.id}`,
+      );
+      expect(JSON.parse(patch.body).textModulesData).toContainEqual({
+        id: 'coupons',
+        header: 'Cupón',
+        body: couponText(),
+      });
+    });
+
     it('does not count a card that is in no Google Wallet', async () => {
       googleHasNoCard();
 
@@ -500,6 +538,57 @@ describe('Wallet (e2e)', () => {
         .expect(200);
       expect(changed.body.serialNumbers).toEqual(['FL-LESS']);
       expect(backMessage(await latest()).value).toBe('Hoy 2x1 en conos');
+    });
+
+    it('puts a new coupon on the card without ringing, and takes it off once used', async () => {
+      const list = `/api/wallet/apple/v1/devices/device-1/registrations/${PASS_TYPE_ID}`;
+      const latest = async () =>
+        JSON.parse(
+          readPass(
+            (
+              await request(server())
+                .get(`/api/wallet/apple/v1/passes/${PASS_TYPE_ID}/FL-LESS`)
+                .set('Authorization', applePass)
+                .buffer(true)
+                .parse(binary)
+                .expect(200)
+            ).body,
+            'pass.json',
+          ).toString(),
+        ).storeCard;
+      await register().expect(201);
+      expect((await latest()).auxiliaryFields ?? []).toEqual([]);
+      const before = await request(server()).get(list).expect(200);
+
+      const coupon = await createCoupon().expect(201);
+
+      expect(apns.pushes).toEqual([
+        { topic: PASS_TYPE_ID, pushTokens: ['push-token-1'] },
+      ]);
+      const changed = await request(server())
+        .get(list)
+        .query({ passesUpdatedSince: before.body.lastUpdated })
+        .expect(200);
+      expect(changed.body.serialNumbers).toEqual(['FL-LESS']);
+      const card = await latest();
+      expect(card.auxiliaryFields).toEqual([
+        { key: 'coupon-summary', label: 'CUPÓN', value: '2x1 en conos' },
+      ]);
+      expect(card.backFields).toContainEqual({
+        key: 'coupons',
+        label: 'Cupón',
+        value: couponText(),
+      });
+
+      await request(server())
+        .post(`/api/passes/FL-LESS/coupons/${coupon.body.id}/redeem`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(201);
+
+      expect(apns.pushes).toHaveLength(2);
+      const used = await latest();
+      expect(used.auxiliaryFields ?? []).toEqual([]);
+      expect(JSON.stringify(used)).not.toContain('2x1 en conos');
     });
 
     it('does not count a phone that no longer has the card', async () => {

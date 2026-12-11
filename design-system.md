@@ -31,6 +31,7 @@ celular y lo que el negocio muestra como suyo.
 | Premio | `Program.rewardText` |
 | Código QR | `Pass.serialNumber`, solo, sin URL |
 | Mensajes (reverso, en Apple) | `Pass.lastMessage`, el último que le mandó el dueño |
+| Cupones | Los que el cliente todavía puede usar: `Coupon.title`, `details`, fechas y tope |
 
 Reglas:
 
@@ -48,6 +49,13 @@ Reglas:
 - **Los mensajes del dueño van tal como los escribió.** Mientras no haya
   ninguno, el reverso dice "Aquí verás los mensajes de {negocio}.". En Google
   el mensaje llega con el nombre del negocio de título.
+- **Un cupón dice siempre hasta cuándo vale**, y su tope si lo tiene: "Hasta el
+  14 de febrero, para los primeros 50 clientes." La tarjeta no se actualiza
+  cuando un cupón vence o se agota, y el texto tiene que seguir siendo cierto.
+  En Apple, el frente lleva el nombre del cupón (o "3 cupones") y el reverso el
+  detalle; en Google, un bloque "Cupón" o "Cupones".
+- **Un cupón no hace sonar el celular.** Para avisarlo está Mensajes, con su
+  freno.
 - Los textos de la tarjeta se escriben una sola vez, en
   `src/wallet/wallet-pass.ts`, y las dos plataformas dicen lo mismo.
 - `Program.design` es un Json sin forma definida. Antes de leerlo o escribirlo

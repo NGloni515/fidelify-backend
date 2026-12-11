@@ -4,8 +4,8 @@
 
 - Conciso y directo. Explicar lo no obvio, no lo evidente.
 - Preguntar antes de refactors grandes o cambios de arquitectura.
-- No agregar features que nadie pidió. El schema ya tiene modelos sin usar
-  (`Coupon`, `CouponRedemption`): que existan no es una invitación a
+- No agregar features que nadie pidió. El schema tiene valores sin usar
+  (`ProgramType.POINTS`, `Program.design`): que existan no es una invitación a
   implementarlos.
 - Nunca borrar archivos sin confirmar.
 

@@ -52,6 +52,19 @@ export class WalletNotifierService {
     return reached;
   }
 
+  // For a change every card of the business shows, such as a coupon. Silent:
+  // no field it touches carries a changeMessage. No overall timeout, like
+  // broadcast: the owner made the change and can wait. Never throws.
+  async businessChanged(businessId: string): Promise<void> {
+    const results = await Promise.allSettled([
+      this.syncGoogle(businessId),
+      this.pushAppleOf(businessId),
+    ]);
+    for (const result of results)
+      if (result.status === 'rejected')
+        this.logger.error(`Wallet refresh failed: ${String(result.reason)}`);
+  }
+
   private async notify(passId: string, change: { rewardEarned?: boolean }) {
     try {
       const pass = await this.passes.findById(passId);
@@ -95,6 +108,36 @@ export class WalletNotifierService {
       });
     }
     return reached;
+  }
+
+  private async syncGoogle(businessId: string) {
+    if (!this.google.configured) return;
+    const passes = await this.passes.findActiveOfBusiness(businessId);
+    for (let start = 0; start < passes.length; start += GOOGLE_PARALLEL) {
+      const results = await Promise.allSettled(
+        passes
+          .slice(start, start + GOOGLE_PARALLEL)
+          .map((pass) => this.google.syncBalance(pass)),
+      );
+      for (const result of results)
+        if (result.status === 'rejected')
+          this.logger.error(
+            `Google Wallet refresh failed: ${String(result.reason)}`,
+          );
+    }
+  }
+
+  private async pushAppleOf(businessId: string) {
+    if (!this.apple.configured) return;
+    const passes = await this.prisma.pass.findMany({
+      where: {
+        status: 'ACTIVE',
+        program: { businessId },
+        appleRegistrations: { some: {} },
+      },
+      select: { id: true },
+    });
+    await this.pushApple(passes.map(({ id }) => id));
   }
 
   // Apple gets no content: the push makes each device fetch the pass again,

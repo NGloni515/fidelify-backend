@@ -1,4 +1,7 @@
 import {
+  couponsLabel,
+  couponsSummary,
+  couponsText,
   hexToRgb,
   messageText,
   rewardsText,
@@ -38,6 +41,7 @@ export function buildApplePassProps(
 
 // changeMessage is what iOS shows on the lock screen when the value changes.
 export function buildApplePassFields(pass: WalletPass) {
+  const hasCoupons = pass.coupons.length > 0;
   return {
     headerFields: [
       {
@@ -61,6 +65,17 @@ export function buildApplePassFields(pass: WalletPass) {
         changeMessage: 'Premios: %@',
       },
     ],
+    // No changeMessage: a new coupon updates every card at once, and only a
+    // message, with its limit, may make the phones ring.
+    auxiliaryFields: hasCoupons
+      ? [
+          {
+            key: 'coupon-summary',
+            label: couponsLabel(pass.coupons).toUpperCase(),
+            value: couponsSummary(pass.coupons),
+          },
+        ]
+      : [],
     backFields: [
       // Always present: iOS rings when a field's value changes, so the field has
       // to be there before the first message.
@@ -70,6 +85,15 @@ export function buildApplePassFields(pass: WalletPass) {
         value: messageText(pass),
         changeMessage: '%@',
       },
+      ...(hasCoupons
+        ? [
+            {
+              key: 'coupons',
+              label: couponsLabel(pass.coupons),
+              value: couponsText(pass.coupons),
+            },
+          ]
+        : []),
       {
         key: 'how',
         label: 'Cómo funciona',

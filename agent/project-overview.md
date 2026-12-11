@@ -150,7 +150,14 @@ salvo `reached` al terminar el envío. Ver `modulo_mensajes.md`.
 
 ### Coupon, CouponRedemption
 
-Existen en el schema y **ningún código los usa todavía**.
+Un cupón del negocio: `title`, `details?`, `startsAt`, `expiresAt` (días
+enteros en la hora de Ecuador; `expiresAt` exclusivo) y `maxUses?`, el tope de
+usos entre todos los clientes. Aparece en la tarjeta de cada cliente hasta que
+lo usa.
+
+Cada uso es un `CouponRedemption`, único por cliente y cupón: un cliente usa
+cada cupón una vez. Si el cliente pide borrar sus datos, su uso queda sin
+cliente y sigue contando para el tope. Ver `modulo_cupones.md`.
 
 ---
 
@@ -200,6 +207,7 @@ panel. Nunca de un campo del body.
 | Clientes (dueño) | `customers/` | funcional | [`modulo_clientes`](features/modulo_clientes.md) |
 | Inicio (dueño) | `dashboard/` | funcional | [`modulo_inicio`](features/modulo_inicio.md) |
 | Mensajes (dueño) | `notifications/` | funcional; llega solo a tarjetas guardadas en una billetera | [`modulo_mensajes`](features/modulo_mensajes.md) |
+| Cupones | `coupons/` | funcional; el dueño los crea, la caja los canjea | [`modulo_cupones`](features/modulo_cupones.md) |
 | Inscripción pública | `public/` | funcional | [`modulo_inscripcion`](features/modulo_inscripcion.md) |
 | Sellos y canjes (caja) | `passes/` | funcional | [`modulo_sellos`](features/modulo_sellos.md) |
 | Wallet | `wallet/` | funcional con credenciales; 501 sin ellas. Sin probar en teléfonos | [`modulo_wallet`](features/modulo_wallet.md) |
@@ -226,6 +234,7 @@ Todos bajo el prefijo `/api`.
 | GET | `/passes/:serial` | caja, con sesión |
 | POST | `/passes/:serial/stamp` | caja, con sesión |
 | POST | `/passes/:serial/redeem` | caja, con sesión |
+| POST | `/passes/:serial/coupons/:couponId/redeem` | caja, con sesión |
 | POST | `/passes/:serial/adjust` | panel, dueño |
 | POST | `/customers/search` | panel, dueño |
 | GET | `/customers/:id` | panel, dueño |
@@ -233,6 +242,9 @@ Todos bajo el prefijo `/api`.
 | GET | `/dashboard` | panel, dueño |
 | GET | `/notifications` | panel, dueño |
 | POST | `/notifications` | panel, dueño |
+| GET | `/coupons` | panel, dueño |
+| POST | `/coupons` | panel, dueño |
+| POST | `/coupons/:id/end` | panel, dueño |
 | GET | `/wallet/apple/:serial` | el celular del cliente |
 | GET | `/wallet/google/:serial` | el celular del cliente |
 | varios | `/wallet/apple/v1/…` | Apple Wallet, por su cuenta |
@@ -248,8 +260,8 @@ modelo, no para implementarlo sin que se pida.
   (`npm run staff:reset-password`).
 - **Subir el logo del negocio**: la tarjeta ya lo muestra, pero hoy tiene que
   ser una URL pública puesta a mano.
-- **Cupones con fecha de vencimiento**, incluidos los de cumpleaños (por eso la
-  inscripción ya pide `birthDate`).
+- **El cupón de cumpleaños** (por eso la inscripción ya pide `birthDate`):
+  necesita una tarea que corra sola cada día.
 
 ---
 
