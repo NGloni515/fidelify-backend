@@ -36,6 +36,7 @@ export interface WalletCoupon {
   startsOn: string | null; // null once it started
   endsOn: string;
   maxUses: number | null;
+  birthday: boolean;
 }
 
 export interface WalletMessage {
@@ -99,7 +100,13 @@ const calendarDay = new Intl.DateTimeFormat('es-EC', {
 const dayText = (day: string) =>
   calendarDay.format(new Date(`${day}T00:00:00Z`));
 
-function couponPeriodText({ startsOn, endsOn, maxUses }: WalletCoupon) {
+function couponPeriodText({
+  startsOn,
+  endsOn,
+  maxUses,
+  birthday,
+}: WalletCoupon) {
+  if (birthday) return `Por tu cumpleaños, hasta el ${dayText(endsOn)}.`;
   const days =
     startsOn === null
       ? `Hasta el ${dayText(endsOn)}`
@@ -129,4 +136,13 @@ export function couponsText(coupons: WalletCoupon[]): string {
     ),
     `Muestra esta tarjeta en la caja para ${coupons.length === 1 ? 'usarlo' : 'usarlos'}.`,
   ].join('\n\n');
+}
+
+export function birthdayGreeting(
+  customerName: string,
+  title: string,
+  endsOn: string,
+): string {
+  const [firstName] = customerName.trim().split(/\s+/);
+  return `¡Feliz cumpleaños, ${firstName}! Tu regalo: ${title}. Muestra tu tarjeta en la caja hasta el ${dayText(endsOn)}.`;
 }

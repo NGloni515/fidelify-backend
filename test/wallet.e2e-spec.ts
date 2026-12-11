@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
 import { TIME_ZONE } from '../src/common/time-zone.js';
+import { BirthdayCouponsService } from '../src/coupons/birthday-coupons.service.js';
 import { addDays } from '../src/coupons/coupon-rules.js';
 import { localDay } from '../src/dashboard/dashboard-rules.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -126,6 +127,31 @@ describe('Wallet (e2e)', () => {
         body: init?.body,
       }))
       .filter(({ url }) => url.includes('walletobjects.googleapis.com'));
+  const dayText = (day: string) =>
+    new Intl.DateTimeFormat('es-EC', {
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'UTC',
+    }).format(new Date(`${day}T00:00:00Z`));
+  const greeting = () =>
+    `¡Feliz cumpleaños, Cliente! Tu regalo: 1 cono gratis. Muestra tu tarjeta en la caja hasta el ${dayText(addDays(today(), 6))}.`;
+  const giveBirthdayCoupon = async () => {
+    await prisma.birthdayCoupon.create({
+      data: {
+        businessId: less.business.id,
+        title: '1 cono gratis',
+        active: true,
+      },
+    });
+    await prisma.customer.update({
+      where: { id: less.customer.id },
+      data: {
+        birthDate: new Date(`2000${today().slice(4)}T00:00:00Z`),
+        createdAt: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000),
+      },
+    });
+    expect(await app.get(BirthdayCouponsService).giveAll()).toBe(1);
+  };
   const readPass = (pkpass: Buffer, entry: string) => {
     const file = join(workdir, 'downloaded.pkpass');
     writeFileSync(file, pkpass);
@@ -340,6 +366,29 @@ describe('Wallet (e2e)', () => {
         id: 'coupons',
         header: 'Cupón',
         body: couponText(),
+      });
+    });
+
+    it('shows the birthday coupon on the saved card and rings it with a greeting', async () => {
+      await giveBirthdayCoupon();
+
+      const [patch, message, ...rest] = googleCalls();
+      expect(rest).toEqual([]);
+      expect(patch.method).toBe('PATCH');
+      expect(JSON.parse(patch.body).textModulesData).toContainEqual({
+        id: 'coupons',
+        header: 'Cupón',
+        body: `1 cono gratis\nPor tu cumpleaños, hasta el ${dayText(addDays(today(), 6))}.\n\nMuestra esta tarjeta en la caja para usarlo.`,
+      });
+      const coupon = await prisma.coupon.findFirstOrThrow();
+      expect(message.url).toBe(
+        `https://walletobjects.googleapis.com/walletobjects/v1/genericobject/${ISSUER_ID}.fidelify_pass_${less.pass.id}/addMessage`,
+      );
+      expect(JSON.parse(message.body).message).toEqual({
+        id: `birthday-${coupon.id}`,
+        header: 'Negocio less',
+        body: greeting(),
+        messageType: 'TEXT_AND_NOTIFY',
       });
     });
 
@@ -610,6 +659,35 @@ describe('Wallet (e2e)', () => {
         .expect(200);
       expect(changed.body.serialNumbers).toEqual(['FL-LESS']);
       expect(backMessage(await latest()).value).toBe('Hoy 2x1 en conos');
+    });
+
+    it('rings the phone with a birthday greeting and puts the gift on the card', async () => {
+      await register().expect(201);
+      googleHasNoCard();
+
+      await giveBirthdayCoupon();
+
+      expect(apns.pushes).toEqual([
+        { topic: PASS_TYPE_ID, pushTokens: ['push-token-1'] },
+      ]);
+      const res = await request(server())
+        .get(`/api/wallet/apple/v1/passes/${PASS_TYPE_ID}/FL-LESS`)
+        .set('Authorization', applePass)
+        .buffer(true)
+        .parse(binary)
+        .expect(200);
+      const card = JSON.parse(
+        readPass(res.body, 'pass.json').toString(),
+      ).storeCard;
+      expect(card.auxiliaryFields).toEqual([
+        { key: 'coupon-summary', label: 'CUPÓN', value: '1 cono gratis' },
+      ]);
+      expect(card.backFields[0]).toEqual({
+        key: 'message',
+        label: 'Mensajes',
+        value: greeting(),
+        changeMessage: '%@',
+      });
     });
 
     it('puts a new coupon on the card without ringing, and takes it off once used', async () => {

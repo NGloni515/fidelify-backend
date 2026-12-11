@@ -62,6 +62,9 @@ el dueño: el cliente se lo pide al negocio, que es el dueño de los datos.
   ([`modulo_wallet`](modulo_wallet.md)).
 - Desde ahí la tarjeta no existe para la caja ("Tarjeta no encontrada") ni para
   los enlaces de Wallet.
+- **Su cupón de cumpleaños se borra con él**, usado o no
+  ([`modulo_cupones`](modulo_cupones.md)). Los usos de los cupones para todos
+  se quedan, sin cliente, y siguen contando para su tope.
 - **El mismo teléfono puede volver a inscribirse**: entra como cliente nuevo,
   con otra tarjeta en cero.
 - **No se puede deshacer.**

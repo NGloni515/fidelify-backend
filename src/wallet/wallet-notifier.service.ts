@@ -8,6 +8,11 @@ import type { WalletMessage, WalletPass } from './wallet-pass.js';
 const TIMEOUT_MS = 4000;
 const GOOGLE_PARALLEL = 10;
 
+interface PassChange {
+  rewardEarned?: boolean;
+  message?: WalletMessage;
+}
+
 @Injectable()
 export class WalletNotifierService {
   private readonly logger = new Logger(WalletNotifierService.name);
@@ -52,6 +57,12 @@ export class WalletNotifierService {
     return reached;
   }
 
+  // Like passChanged, but the phone rings with the message. No overall timeout:
+  // nobody is waiting on it. Never throws.
+  async announce(passId: string, message: WalletMessage): Promise<void> {
+    await this.notify(passId, { message });
+  }
+
   // For a change every card of the business shows, such as a coupon. Silent:
   // no field it touches carries a changeMessage. No overall timeout, like
   // broadcast: the owner made the change and can wait. Never throws.
@@ -65,12 +76,12 @@ export class WalletNotifierService {
         this.logger.error(`Wallet refresh failed: ${String(result.reason)}`);
   }
 
-  private async notify(passId: string, change: { rewardEarned?: boolean }) {
+  private async notify(passId: string, change: PassChange) {
     try {
       const pass = await this.passes.findById(passId);
       if (!pass) return;
       const results = await Promise.allSettled([
-        this.notifyGoogle(pass, change.rewardEarned),
+        this.notifyGoogle(pass, change),
         this.pushApple([pass.id]),
       ]);
       for (const result of results)
@@ -81,13 +92,17 @@ export class WalletNotifierService {
     }
   }
 
-  private async notifyGoogle(pass: WalletPass, rewardEarned?: boolean) {
+  private async notifyGoogle(pass: WalletPass, change: PassChange) {
     if (!this.google.configured) return;
     await this.google.syncBalance(
       pass,
-      rewardEarned
-        ? `¡Completaste tu tarjeta! Te espera ${pass.program.rewardText}.`
-        : undefined,
+      change.rewardEarned
+        ? {
+            id: `reward-${pass.updatedAt.getTime()}`,
+            header: pass.business.name,
+            body: `¡Completaste tu tarjeta! Te espera ${pass.program.rewardText}.`,
+          }
+        : change.message,
     );
   }
 

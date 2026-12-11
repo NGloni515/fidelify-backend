@@ -187,6 +187,7 @@ describe('Coupons (e2e)', () => {
         title: '2x1 en conos',
         details: 'Solo conos de una bola',
         endsOn: inDays(7),
+        birthday: false,
       },
     ]);
 

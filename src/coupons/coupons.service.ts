@@ -65,12 +65,12 @@ export class CouponsService {
     const businessId = staff.business.id;
     const [running, ended] = await Promise.all([
       this.prisma.coupon.findMany({
-        where: { businessId, expiresAt: { gt: now } },
+        where: { businessId, customerId: null, expiresAt: { gt: now } },
         orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
         select: SELECT,
       }),
       this.prisma.coupon.findMany({
-        where: { businessId, expiresAt: { lte: now } },
+        where: { businessId, customerId: null, expiresAt: { lte: now } },
         orderBy: { expiresAt: 'desc' },
         take: ENDED_LIMIT,
         select: SELECT,
@@ -116,7 +116,7 @@ export class CouponsService {
   async end(staff: StaffSession, id: string, now = new Date()) {
     const businessId = staff.business.id;
     const coupon = await this.prisma.coupon.findFirst({
-      where: { id, businessId },
+      where: { id, businessId, customerId: null },
       select: { startsAt: true, expiresAt: true },
     });
     if (!coupon) throw new NotFoundException('Cupón no encontrado');
@@ -161,7 +161,11 @@ export class CouponsService {
         return await this.prisma.$transaction(
           async (db) => {
             const coupon = await db.coupon.findFirst({
-              where: { id: couponId, businessId: staff.business.id },
+              where: {
+                id: couponId,
+                businessId: staff.business.id,
+                OR: [{ customerId: null }, { customerId: pass.customerId }],
+              },
               select: SELECT,
             });
             if (!coupon) throw new NotFoundException('Cupón no encontrado');

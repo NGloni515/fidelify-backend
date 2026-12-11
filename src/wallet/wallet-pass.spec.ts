@@ -1,4 +1,6 @@
 import {
+  birthdayGreeting,
+  couponsText,
   DEFAULT_COLORS,
   hexToRgb,
   parseBrandColors,
@@ -43,5 +45,34 @@ describe('rewardsText', () => {
     expect(rewardsText(0)).toBe('Ninguno todavía');
     expect(rewardsText(1)).toBe('1 por canjear');
     expect(rewardsText(3)).toBe('3 por canjear');
+  });
+});
+
+describe('couponsText', () => {
+  it('tells a birthday coupon apart, with no limit of uses', () => {
+    expect(
+      couponsText([
+        {
+          title: '1 cono gratis',
+          details: 'Cualquier sabor',
+          startsOn: null,
+          endsOn: '2027-03-14',
+          maxUses: null,
+          birthday: true,
+        },
+      ]),
+    ).toBe(
+      '1 cono gratis\nCualquier sabor\nPor tu cumpleaños, hasta el 14 de marzo.\n\nMuestra esta tarjeta en la caja para usarlo.',
+    );
+  });
+});
+
+describe('birthdayGreeting', () => {
+  it('greets by first name and says until when the gift lasts', () => {
+    expect(
+      birthdayGreeting('  Camila  Andrade ', '1 cono gratis', '2027-03-14'),
+    ).toBe(
+      '¡Feliz cumpleaños, Camila! Tu regalo: 1 cono gratis. Muestra tu tarjeta en la caja hasta el 14 de marzo.',
+    );
   });
 });

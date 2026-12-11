@@ -17,7 +17,7 @@ import {
 
 const CALENDAR_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-const trim = ({ value }: { value: unknown }) =>
+export const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
 export class CreateCouponDto {

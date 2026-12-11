@@ -101,9 +101,32 @@ describe('Demo (e2e)', () => {
       }),
     ]);
     expect((await card('FL-DEMO-CAMILA')).body.coupons).toEqual([
-      expect.objectContaining({ title: '2x1 en conos' }),
+      expect.objectContaining({ title: '1 cono gratis', birthday: true }),
+      expect.objectContaining({ title: '2x1 en conos', birthday: false }),
     ]);
     expect((await card('FL-DEMO-ANDRES')).body.coupons).toEqual([]);
+  });
+
+  it('gives birthday coupons, and Camila already got hers', async () => {
+    await reset();
+    const owner = await login(DEMO_OWNER_EMAIL).expect(200);
+
+    const res = await request(app.getHttpServer())
+      .get('/api/coupons/birthday')
+      .set('Authorization', `Bearer ${owner.body.accessToken}`)
+      .expect(200);
+
+    expect(res.body).toMatchObject({
+      active: true,
+      title: '1 cono gratis',
+      customers: 7,
+      withBirthday: 3,
+      lastYear: { given: 1, used: 0 },
+    });
+    const camila = await prisma.pass.findUniqueOrThrow({
+      where: { serialNumber: 'FL-DEMO-CAMILA' },
+    });
+    expect(camila.lastMessage).toMatch(/^¡Feliz cumpleaños, Camila! /);
   });
 
   it('keeps every balance consistent with its movements', async () => {
@@ -132,11 +155,20 @@ describe('Demo (e2e)', () => {
       .post('/api/public/businesses/demo/join')
       .send({ name: 'Visita', phone: '0991112222', consent: true })
       .expect(201);
+    const cashier = await login(DEMO_CASHIER_EMAIL).expect(200);
+    const birthday = await prisma.coupon.findFirstOrThrow({
+      where: { customerId: { not: null } },
+    });
+    await request(app.getHttpServer())
+      .post(`/api/passes/FL-DEMO-CAMILA/coupons/${birthday.id}/redeem`)
+      .set('Authorization', `Bearer ${cashier.body.accessToken}`)
+      .expect(201);
 
     await reset();
 
     expect(await prisma.business.count({ where: { slug: 'demo' } })).toBe(1);
     expect(await prisma.customer.count()).toBe(7);
+    expect(await prisma.couponRedemption.count()).toBe(5);
     expect(await prisma.staffUser.count()).toBe(2);
   });
 
