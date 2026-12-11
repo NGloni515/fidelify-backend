@@ -210,6 +210,7 @@ se abren PRs masivos de limpieza.
 | Comentarios en español y docstrings que narran | `src/public/`, `src/common/`, `src/config/` |
 | `Branch` y `Customer` se editan y no tienen `updatedAt` | `prisma/schema.prisma` |
 | `name` y `email` responden con el mensaje en inglés de `class-validator` | `src/public/join.dto.ts` |
+| `Business.logoUrl` ya no se lee: el logo vive en `BusinessLogo`. Se borra la columna cuando se confirme que ninguna fila de producción tiene un valor | `prisma/schema.prisma` |
 
 ## Documentación de agente
 

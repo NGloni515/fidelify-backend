@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
 import { validateEnv } from './config/env.validation.js';
+import { CardModule } from './card/card.module.js';
 import { CouponsModule } from './coupons/coupons.module.js';
 import { CustomersModule } from './customers/customers.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
@@ -19,6 +20,7 @@ import { WalletModule } from './wallet/wallet.module.js';
     PrismaModule,
     AuthModule,
     CouponsModule,
+    CardModule,
     CustomersModule,
     DashboardModule,
     NotificationsModule,

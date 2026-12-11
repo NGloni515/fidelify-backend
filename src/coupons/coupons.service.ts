@@ -10,6 +10,7 @@ import { localDay } from '../dashboard/dashboard-rules.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isWriteConflict } from '../prisma/write-conflict.js';
+import { touchActiveCards } from '../wallet/touch-cards.js';
 import { WalletNotifierService } from '../wallet/wallet-notifier.service.js';
 import {
   checkRedeem,
@@ -104,7 +105,7 @@ export class CouponsService {
         },
         select: SELECT,
       });
-      await this.touchCards(db, businessId, now);
+      await touchActiveCards(db, businessId, now);
       return created;
     });
     await this.wallet.businessChanged(businessId);
@@ -123,7 +124,7 @@ export class CouponsService {
     await this.prisma.$transaction(async (db) => {
       if (coupon.startsAt > now) await db.coupon.delete({ where: { id } });
       else await db.coupon.update({ where: { id }, data: { expiresAt: now } });
-      await this.touchCards(db, businessId, now);
+      await touchActiveCards(db, businessId, now);
     });
     await this.wallet.businessChanged(businessId);
   }
@@ -203,17 +204,5 @@ export class CouponsService {
           );
       }
     }
-  }
-
-  // Apple Wallet fetches again only the cards whose updatedAt moved.
-  private touchCards(
-    db: Prisma.TransactionClient,
-    businessId: string,
-    now: Date,
-  ) {
-    return db.pass.updateMany({
-      where: { status: 'ACTIVE', program: { businessId } },
-      data: { updatedAt: now },
-    });
   }
 }

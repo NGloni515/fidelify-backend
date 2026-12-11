@@ -22,6 +22,15 @@ const ISSUER_ID = '3388000000000000001';
 const today = () => localDay(new Date(), TIME_ZONE);
 const PASS_TYPE_ID = 'pass.test.fidelify.loyalty';
 
+function png(width: number, height: number) {
+  const bytes = Buffer.alloc(33);
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  bytes.set([0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52], 8);
+  bytes.writeUInt32BE(width, 16);
+  bytes.writeUInt32BE(height, 20);
+  return bytes;
+}
+
 const binary = (
   res: request.Response,
   callback: (e: null, b: Buffer) => void,
@@ -85,6 +94,16 @@ describe('Wallet (e2e)', () => {
         endsOn: addDays(today(), 7),
         maxUses: 50,
       });
+  const editCard = (body: object) =>
+    request(server())
+      .patch('/api/card')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send(body);
+  const uploadLogo = (file: Buffer) =>
+    request(server())
+      .put('/api/card/logo')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .attach('logo', file, { filename: 'logo.png', contentType: 'image/png' });
   const couponText = () =>
     `2x1 en conos\nPide dos conos y paga uno.\nHasta el ${new Intl.DateTimeFormat(
       'es-EC',
@@ -324,6 +343,41 @@ describe('Wallet (e2e)', () => {
       });
     });
 
+    it('carries a new name, color and logo of the card to the saved card', async () => {
+      await editCard({
+        programName: 'Tarjeta Less',
+        rewardText: '1 yogurt gratis',
+        backgroundColor: '#000000',
+      }).expect(200);
+
+      const [patch, ...rest] = googleCalls();
+      expect(rest).toEqual([]);
+      expect(patch.method).toBe('PATCH');
+      const body = JSON.parse(patch.body);
+      expect(body).toMatchObject({
+        cardTitle: { defaultValue: { value: 'Negocio less' } },
+        subheader: { defaultValue: { value: 'Tarjeta Less' } },
+        hexBackgroundColor: '#000000',
+      });
+      expect(body.textModulesData).toContainEqual({
+        id: 'reward',
+        header: 'Al completar',
+        body: '1 yogurt gratis',
+      });
+      expect(body.logo).toBeUndefined();
+
+      fetchMock.mockClear();
+      const { body: card } = await uploadLogo(png(100, 100)).expect(200);
+
+      const [withLogo] = googleCalls();
+      expect(JSON.parse(withLogo.body).logo).toEqual({
+        sourceUri: { uri: `https://api.fidelify.test${card.logoUrl}` },
+        contentDescription: {
+          defaultValue: { language: 'es', value: 'Negocio less' },
+        },
+      });
+    });
+
     it('does not count a card that is in no Google Wallet', async () => {
       googleHasNoCard();
 
@@ -387,6 +441,24 @@ describe('Wallet (e2e)', () => {
       expect(readPass(res.body, 'manifest.json').length).toBeGreaterThan(0);
       expect(readPass(res.body, 'signature').length).toBeGreaterThan(0);
       expect(readPass(res.body, 'icon.png').length).toBeGreaterThan(0);
+    });
+
+    it('puts the uploaded logo on the card and pushes it to the phone', async () => {
+      await register().expect(201);
+      const logo = png(320, 100);
+
+      await uploadLogo(logo).expect(200);
+
+      expect(apns.pushes).toEqual([
+        { topic: PASS_TYPE_ID, pushTokens: ['push-token-1'] },
+      ]);
+      const res = await request(server())
+        .get('/api/wallet/apple/FL-LESS')
+        .buffer(true)
+        .parse(binary)
+        .expect(200);
+      expect(Buffer.compare(readPass(res.body, 'logo.png'), logo)).toBe(0);
+      expect(Buffer.compare(readPass(res.body, 'logo@2x.png'), logo)).toBe(0);
     });
 
     it('registers a device only with the token of that card', async () => {

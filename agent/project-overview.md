@@ -52,6 +52,7 @@ izquierda.
 
 ```
 Business (negocio)                slug único → /join/:slug
+  ├── BusinessLogo
   ├── Branch (local)
   ├── StaffUser (dueño / cajera)
   ├── Program (tarjeta de sellos)
@@ -76,8 +77,12 @@ el padre (`pass.program.businessId`, `coupon.businessId`).
 
 ### Business
 
-`name`, `slug`, `logoUrl`, `colors` (Json `{ background, foreground, label }`),
-`plan` (`BASIC` | `PRO`), `active`.
+`name`, `slug`, `colors` (Json `{ background, foreground, label }`),
+`plan` (`BASIC` | `PRO`), `active`. El logo es un `BusinessLogo` aparte, con el
+PNG en la base. `logoUrl` no se usa (ver *Deuda* en `coding-standards.md`).
+
+El dueño cambia los colores y el logo desde Mi tarjeta, igual que el nombre,
+el premio y los sellos del programa ([`modulo_tarjeta`](features/modulo_tarjeta.md)).
 
 El `slug` es la identidad pública del negocio: está en el link de inscripción y
 **en el QR impreso del mostrador**. Cambiarlo rompe los letreros ya impresos.
@@ -117,7 +122,7 @@ La tarjeta de un cliente en un programa. Única por `(programId, customerId)`.
 |---|---|
 | `serialNumber` | `FL-` + 12 caracteres. Es lo que lleva el QR de la tarjeta |
 | `authToken` | secreto con el que Apple Wallet se autenticará contra esta API. **No debe salir en ninguna respuesta** |
-| `balance` | sellos acumulados hacia el próximo premio. Siempre entre `0` y `stampsRequired - 1` |
+| `balance` | sellos acumulados hacia el próximo premio. Entre `0` y `stampsRequired - 1`; un sello que coincide con bajar los sellos del programa puede dejarla en el límite, y el siguiente la convierte en premio ([`modulo_tarjeta`](features/modulo_tarjeta.md)) |
 | `rewardsReady` | premios ganados y todavía no canjeados |
 | `status` | `ACTIVE` \| `VOIDED`. Una tarjeta `VOIDED` no existe para la caja. Se anula al borrar los datos de su cliente |
 | `customerId` | `null` solo en una tarjeta anulada cuyo cliente pidió borrar sus datos |
@@ -208,6 +213,7 @@ panel. Nunca de un campo del body.
 | Inicio (dueño) | `dashboard/` | funcional | [`modulo_inicio`](features/modulo_inicio.md) |
 | Mensajes (dueño) | `notifications/` | funcional; llega solo a tarjetas guardadas en una billetera | [`modulo_mensajes`](features/modulo_mensajes.md) |
 | Cupones | `coupons/` | funcional; el dueño los crea, la caja los canjea | [`modulo_cupones`](features/modulo_cupones.md) |
+| Mi tarjeta (dueño) | `card/` | funcional | [`modulo_tarjeta`](features/modulo_tarjeta.md) |
 | Inscripción pública | `public/` | funcional | [`modulo_inscripcion`](features/modulo_inscripcion.md) |
 | Sellos y canjes (caja) | `passes/` | funcional | [`modulo_sellos`](features/modulo_sellos.md) |
 | Wallet | `wallet/` | funcional con credenciales; 501 sin ellas. Sin probar en teléfonos | [`modulo_wallet`](features/modulo_wallet.md) |
@@ -231,6 +237,7 @@ Todos bajo el prefijo `/api`.
 | PATCH | `/staff/:id` | panel, dueño |
 | GET | `/public/businesses/:slug` | página pública |
 | POST | `/public/businesses/:slug/join` | página pública |
+| GET | `/public/businesses/:slug/logo.png` | página pública y Google Wallet |
 | GET | `/passes/:serial` | caja, con sesión |
 | POST | `/passes/:serial/stamp` | caja, con sesión |
 | POST | `/passes/:serial/redeem` | caja, con sesión |
@@ -245,6 +252,10 @@ Todos bajo el prefijo `/api`.
 | GET | `/coupons` | panel, dueño |
 | POST | `/coupons` | panel, dueño |
 | POST | `/coupons/:id/end` | panel, dueño |
+| GET | `/card` | panel, dueño |
+| PATCH | `/card` | panel, dueño |
+| PUT | `/card/logo` | panel, dueño |
+| DELETE | `/card/logo` | panel, dueño |
 | GET | `/wallet/apple/:serial` | el celular del cliente |
 | GET | `/wallet/google/:serial` | el celular del cliente |
 | varios | `/wallet/apple/v1/…` | Apple Wallet, por su cuenta |
@@ -258,8 +269,6 @@ modelo, no para implementarlo sin que se pida.
 
 - **Recuperar la contraseña por correo.** Hoy la cambia soporte
   (`npm run staff:reset-password`).
-- **Subir el logo del negocio**: la tarjeta ya lo muestra, pero hoy tiene que
-  ser una URL pública puesta a mano.
 - **El cupón de cumpleaños** (por eso la inscripción ya pide `birthDate`):
   necesita una tarea que corra sola cada día.
 
