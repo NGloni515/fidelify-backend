@@ -25,13 +25,27 @@ model Business {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  branches      Branch[]
-  staff         StaffUser[]
-  programs      Program[]
-  customers     Customer[]
-  coupons       Coupon[]
-  notifications Notification[]
-  logo          BusinessLogo?
+  branches       Branch[]
+  staff          StaffUser[]
+  programs       Program[]
+  customers      Customer[]
+  coupons        Coupon[]
+  notifications  Notification[]
+  logo           BusinessLogo?
+  birthdayCoupon BirthdayCoupon?
+}
+
+// What the owner gives on each customer's birthday; the job copies it into a
+// Coupon for that customer, so editing it changes no coupon already given.
+model BirthdayCoupon {
+  businessId String   @id
+  title      String
+  details    String?
+  active     Boolean
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 }
 
 // Apart from Business so the image is read only where it is served.
@@ -131,6 +145,7 @@ model Customer {
   business          Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
   passes            Pass[]
   couponRedemptions CouponRedemption[]
+  birthdayCoupons   Coupon[]
 
   @@unique([businessId, phone])
   @@index([businessId])
@@ -198,6 +213,7 @@ enum TransactionType {
 model Coupon {
   id         String   @id @default(uuid())
   businessId String
+  customerId String? // set only on a customer's birthday coupon; null = for every customer
   title      String // "2x1 en conos"
   details    String?
   startsAt   DateTime // the start of its first day in the business's time zone
@@ -207,8 +223,10 @@ model Coupon {
   updatedAt  DateTime @updatedAt
 
   business    Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer    Customer?          @relation(fields: [customerId], references: [id], onDelete: Cascade)
   redemptions CouponRedemption[]
 
+  @@unique([customerId, startsAt]) // one birthday coupon per birthday, however many times the job runs
   @@index([businessId, expiresAt])
 }
 

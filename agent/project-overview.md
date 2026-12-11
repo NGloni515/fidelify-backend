@@ -61,13 +61,14 @@ Business (negocio)                slug único → /join/:slug
   │           └── AppleDeviceRegistration
   ├── Customer (cliente final)
   │     └── Pass
-  ├── Coupon
+  ├── Coupon (los de cumpleaños, de un solo Customer)
   │     └── CouponRedemption
+  ├── BirthdayCoupon
   └── Notification
 ```
 
-`Business`, `Branch`, `StaffUser`, `Program`, `Customer`, `Coupon` y
-`Notification` llevan `businessId`. **`Pass`, `Transaction`,
+`Business`, `Branch`, `StaffUser`, `Program`, `Customer`, `Coupon`,
+`BirthdayCoupon` y `Notification` llevan `businessId`. **`Pass`, `Transaction`,
 `CouponRedemption` y `AppleDeviceRegistration` no**: su negocio se alcanza por
 el padre (`pass.program.businessId`, `coupon.businessId`).
 
@@ -160,6 +161,10 @@ enteros en la hora de Ecuador; `expiresAt` exclusivo) y `maxUses?`, el tope de
 usos entre todos los clientes. Aparece en la tarjeta de cada cliente hasta que
 lo usa.
 
+Con `customerId` es el **cupón de cumpleaños** de ese cliente: lo entrega una
+tarea cada día, copiando el regalo que el dueño configuró en su
+`BirthdayCoupon`, y solo ese cliente lo ve y lo canjea.
+
 Cada uso es un `CouponRedemption`, único por cliente y cupón: un cliente usa
 cada cupón una vez. Si el cliente pide borrar sus datos, su uso queda sin
 cliente y sigue contando para el tope. Ver `modulo_cupones.md`.
@@ -212,7 +217,7 @@ panel. Nunca de un campo del body.
 | Clientes (dueño) | `customers/` | funcional | [`modulo_clientes`](features/modulo_clientes.md) |
 | Inicio (dueño) | `dashboard/` | funcional | [`modulo_inicio`](features/modulo_inicio.md) |
 | Mensajes (dueño) | `notifications/` | funcional; llega solo a tarjetas guardadas en una billetera | [`modulo_mensajes`](features/modulo_mensajes.md) |
-| Cupones | `coupons/` | funcional; el dueño los crea, la caja los canjea | [`modulo_cupones`](features/modulo_cupones.md) |
+| Cupones | `coupons/` | funcional; el dueño los crea, la caja los canjea; el de cumpleaños sale solo cada día | [`modulo_cupones`](features/modulo_cupones.md) |
 | Mi tarjeta (dueño) | `card/` | funcional | [`modulo_tarjeta`](features/modulo_tarjeta.md) |
 | Inscripción pública | `public/` | funcional | [`modulo_inscripcion`](features/modulo_inscripcion.md) |
 | Sellos y canjes (caja) | `passes/` | funcional | [`modulo_sellos`](features/modulo_sellos.md) |
@@ -252,6 +257,8 @@ Todos bajo el prefijo `/api`.
 | GET | `/coupons` | panel, dueño |
 | POST | `/coupons` | panel, dueño |
 | POST | `/coupons/:id/end` | panel, dueño |
+| GET | `/coupons/birthday` | panel, dueño |
+| PUT | `/coupons/birthday` | panel, dueño |
 | GET | `/card` | panel, dueño |
 | PATCH | `/card` | panel, dueño |
 | PUT | `/card/logo` | panel, dueño |
@@ -269,8 +276,6 @@ modelo, no para implementarlo sin que se pida.
 
 - **Recuperar la contraseña por correo.** Hoy la cambia soporte
   (`npm run staff:reset-password`).
-- **El cupón de cumpleaños** (por eso la inscripción ya pide `birthDate`):
-  necesita una tarea que corra sola cada día.
 
 ---
 

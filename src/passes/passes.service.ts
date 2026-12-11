@@ -45,6 +45,7 @@ export class PassesService {
         title: coupon.title,
         details: coupon.details,
         endsOn: couponDays(coupon, TIME_ZONE).endsOn,
+        birthday: coupon.customerId !== null,
       }));
     return { ...pass, coupons };
   }

@@ -64,7 +64,7 @@ export class GoogleWalletService {
     return `${SAVE_URL}/${token}`;
   }
 
-  async syncBalance(pass: WalletPass, announcement?: string): Promise<void> {
+  async syncBalance(pass: WalletPass, message?: WalletMessage): Promise<void> {
     const { issuerId } = this.requireConfig();
     const objectUrl = `${API_URL}/genericobject/${googleObjectId(issuerId, pass.id)}`;
 
@@ -78,12 +78,7 @@ export class GoogleWalletService {
     if (!patched.ok)
       throw new Error(`Google Wallet PATCH failed with ${patched.status}`);
 
-    if (!announcement) return;
-    await this.addMessage(pass.id, {
-      id: `reward-${pass.updatedAt.getTime()}`,
-      header: pass.business.name,
-      body: announcement,
-    });
+    if (message) await this.addMessage(pass.id, message);
   }
 
   // TEXT_AND_NOTIFY is what makes the phone ring. Returns whether the card

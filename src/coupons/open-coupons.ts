@@ -8,6 +8,7 @@ export interface OpenCoupon {
   startsAt: Date;
   expiresAt: Date;
   maxUses: number | null;
+  customerId: string | null;
 }
 
 // The coupons each customer can still use, now or once they start; the cashier
@@ -19,7 +20,11 @@ export async function openCoupons(
   now: Date,
 ): Promise<Map<string, OpenCoupon[]>> {
   const coupons = await db.coupon.findMany({
-    where: { businessId, expiresAt: { gt: now } },
+    where: {
+      businessId,
+      expiresAt: { gt: now },
+      OR: [{ customerId: null }, { customerId: { in: customerIds } }],
+    },
     orderBy: [{ expiresAt: 'asc' }, { createdAt: 'asc' }],
     select: {
       id: true,
@@ -28,6 +33,7 @@ export async function openCoupons(
       startsAt: true,
       expiresAt: true,
       maxUses: true,
+      customerId: true,
       _count: { select: { redemptions: true } },
     },
   });
@@ -52,7 +58,11 @@ export async function openCoupons(
   return new Map(
     customerIds.map((customerId) => [
       customerId,
-      open.filter(({ id }) => !usedBy.has(`${id}:${customerId}`)),
+      open.filter(
+        (coupon) =>
+          (coupon.customerId === null || coupon.customerId === customerId) &&
+          !usedBy.has(`${coupon.id}:${customerId}`),
+      ),
     ]),
   );
 }

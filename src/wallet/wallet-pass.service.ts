@@ -51,6 +51,7 @@ function toWalletCoupon(coupon: OpenCoupon, now: Date): WalletCoupon {
     startsOn: coupon.startsAt > now ? startsOn : null,
     endsOn,
     maxUses: coupon.maxUses,
+    birthday: coupon.customerId !== null,
   };
 }
 

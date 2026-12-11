@@ -1,10 +1,15 @@
 import { hashPassword } from '../src/auth/password.js';
 import { newAuthToken } from '../src/common/serial.js';
 import { TIME_ZONE } from '../src/common/time-zone.js';
-import { addDays, dayStart } from '../src/coupons/coupon-rules.js';
+import {
+  birthdayPeriod,
+  GREETING_HOUR,
+} from '../src/coupons/birthday-rules.js';
+import { addDays, couponDays, dayStart } from '../src/coupons/coupon-rules.js';
 import { localDay } from '../src/dashboard/dashboard-rules.js';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
 import { CONSENT_TEXT } from '../src/public/public.service.js';
+import { birthdayGreeting } from '../src/wallet/wallet-pass.js';
 
 export const DEMO_SLUG = 'demo';
 export const DEMO_OWNER_EMAIL = 'demo@fidelifyec.com';
@@ -24,6 +29,8 @@ interface DemoCustomer {
   // coming.
   lastSeenDaysAgo?: number;
   adjustment?: { stamps: number; note: string };
+  // Days from today, in Ecuador: negative, it already came this year.
+  birthday?: number;
 }
 
 // Fixed codes so a demo script can say "search FL-DEMO-CAMILA" after any reset.
@@ -35,6 +42,7 @@ const CUSTOMERS: DemoCustomer[] = [
     stamps: 3,
     redeemed: 0,
     joinedDaysAgo: 40,
+    birthday: -2,
   },
   {
     code: 'LUIS',
@@ -52,6 +60,7 @@ const CUSTOMERS: DemoCustomer[] = [
     stamps: 5,
     redeemed: 0,
     joinedDaysAgo: 30,
+    birthday: 20,
   },
   {
     code: 'ANDRES',
@@ -85,6 +94,7 @@ const CUSTOMERS: DemoCustomer[] = [
     redeemed: 0,
     joinedDaysAgo: 75,
     lastSeenDaysAgo: 45,
+    birthday: 120,
   },
 ];
 
@@ -97,6 +107,11 @@ interface DemoCoupon {
   maxUses?: number;
   usedBy: { code: string; daysAgo: number }[];
 }
+
+const BIRTHDAY_GIFT = {
+  title: '1 cono gratis',
+  details: 'De cualquier sabor.',
+};
 
 const COUPONS: DemoCoupon[] = [
   {
@@ -193,6 +208,11 @@ export async function resetDemo(
         }),
       ]);
 
+      await db.birthdayCoupon.create({
+        data: { businessId: business.id, active: true, ...BIRTHDAY_GIFT },
+      });
+
+      const today = localDay(now, TIME_ZONE);
       const cards: DemoCard[] = [];
       const customerIds = new Map<string, string>();
       for (const c of CUSTOMERS) {
@@ -210,6 +230,13 @@ export async function resetDemo(
             consentAt: joinedAt,
             consentText: CONSENT_TEXT,
             createdAt: joinedAt,
+            // A leap year, so a February 29 birthday is a valid date.
+            birthDate:
+              c.birthday === undefined
+                ? undefined
+                : new Date(
+                    `1996${addDays(today, c.birthday).slice(4)}T00:00:00Z`,
+                  ),
           },
         });
         customerIds.set(c.code, customer.id);
@@ -267,6 +294,15 @@ export async function resetDemo(
           })),
         });
 
+        if (c.birthday !== undefined && c.birthday <= 0)
+          await giveBirthdayGift(db, {
+            businessId: business.id,
+            customerId: customer.id,
+            customerName: c.name,
+            passId: pass.id,
+            birthday: addDays(today, c.birthday),
+          });
+
         cards.push({
           serialNumber: pass.serialNumber,
           customerName: c.name,
@@ -275,7 +311,6 @@ export async function resetDemo(
         });
       }
 
-      const today = localDay(now, TIME_ZONE);
       for (const coupon of COUPONS) {
         await db.coupon.create({
           data: {
@@ -300,4 +335,39 @@ export async function resetDemo(
     },
     { timeout: 30_000 },
   );
+}
+
+// What the job would have left on that birthday, at the greeting hour.
+async function giveBirthdayGift(
+  db: Pick<PrismaClient, 'coupon' | 'pass'>,
+  gift: {
+    businessId: string;
+    customerId: string;
+    customerName: string;
+    passId: string;
+    birthday: string;
+  },
+) {
+  const period = birthdayPeriod(gift.birthday, TIME_ZONE);
+  await db.coupon.create({
+    data: {
+      businessId: gift.businessId,
+      customerId: gift.customerId,
+      ...BIRTHDAY_GIFT,
+      ...period,
+      createdAt: new Date(
+        period.startsAt.getTime() + GREETING_HOUR * 60 * 60 * 1000,
+      ),
+    },
+  });
+  await db.pass.update({
+    where: { id: gift.passId },
+    data: {
+      lastMessage: birthdayGreeting(
+        gift.customerName,
+        BIRTHDAY_GIFT.title,
+        couponDays(period, TIME_ZONE).endsOn,
+      ),
+    },
+  });
 }

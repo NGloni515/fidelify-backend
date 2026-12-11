@@ -30,8 +30,8 @@ celular y lo que el negocio muestra como suyo.
 | Sellos | `Pass.balance` de `Program.stampsRequired` |
 | Premio | `Program.rewardText` |
 | Código QR | `Pass.serialNumber`, solo, sin URL |
-| Mensajes (reverso, en Apple) | `Pass.lastMessage`, el último que le mandó el dueño |
-| Cupones | Los que el cliente todavía puede usar: `Coupon.title`, `details`, fechas y tope |
+| Mensajes (reverso, en Apple) | `Pass.lastMessage`: el último que le mandó el dueño, o su saludo de cumpleaños |
+| Cupones | Los que el cliente todavía puede usar: `Coupon.title`, `details`, fechas y tope; también su cupón de cumpleaños |
 
 Reglas:
 
@@ -54,8 +54,12 @@ Reglas:
   cuando un cupón vence o se agota, y el texto tiene que seguir siendo cierto.
   En Apple, el frente lleva el nombre del cupón (o "3 cupones") y el reverso el
   detalle; en Google, un bloque "Cupón" o "Cupones".
+- El cupón de cumpleaños dice "Por tu cumpleaños, hasta el 14 de marzo.", sin
+  tope: es de un solo cliente.
 - **Un cupón no hace sonar el celular.** Para avisarlo está Mensajes, con su
-  freno.
+  freno. La excepción es el de cumpleaños, que llega con un saludo: "¡Feliz
+  cumpleaños, Camila! Tu regalo: 1 cono gratis. Muestra tu tarjeta en la caja
+  hasta el 14 de marzo." Va con el nombre de pila y es uno al año por cliente.
 - Los textos de la tarjeta se escriben una sola vez, en
   `src/wallet/wallet-pass.ts`, y las dos plataformas dicen lo mismo.
 - `Program.design` es un Json sin forma definida. Antes de leerlo o escribirlo

@@ -125,6 +125,7 @@ npm run test:e2e
 | Config | `@nestjs/config`, validada al arrancar en `src/config/env.validation.ts` |
 | Sesión | JWT con `@nestjs/jwt`. Refresh en cookie `HttpOnly`, con las cookies nativas de Nest 12 (sin `cookie-parser`) |
 | Wallet | Apple: `passkit-generator` + push a APNs por HTTP/2. Google: JWT firmado + REST con `fetch`. Sin SDK de Google |
+| Tareas programadas | `@nestjs/schedule`, dentro del mismo proceso. Hoy una: el cupón de cumpleaños, cada hora de 9:00 a 20:00 en Ecuador |
 | Tests | Vitest; Supertest para e2e |
 | Lint / formato | oxlint / Prettier |
 
@@ -144,7 +145,7 @@ src/passes/            sellos y canjes (caja), y el ajuste del dueño
 src/customers/         clientes: lista, búsqueda, ficha y borrado de datos, para el dueño
 src/dashboard/         inicio del dueño: conteos, quiénes vienen más y quiénes dejaron de venir
 src/notifications/     mensajes del dueño al celular de sus clientes, con su freno
-src/coupons/           cupones: el dueño los crea y la caja los canjea
+src/coupons/           cupones: el dueño los crea y la caja los canjea; el de cumpleaños sale solo
 src/card/              Mi tarjeta: nombre, premio, sellos, colores y logo, para el dueño
 src/wallet/            tarjeta en Apple Wallet y Google Wallet, y su actualización
 secrets/               certificados y llaves de Wallet en local; ignorado por git
@@ -185,6 +186,9 @@ el `Dockerfile` de la raíz, contra una base **Neon**. Hoy en
   una migración falla, el contenedor no levanta.
 - `railway.json` fija el builder y el healthcheck en `/api/health`: Railway no
   da por bueno un despliegue hasta que esa ruta responde.
+- **El servicio no se duerme** (*Serverless* apagado en Railway). La tarea del
+  cupón de cumpleaños corre dentro de la app: si el servicio se durmiera, los
+  cumpleaños dejarían de salir.
 - **Dos URLs de base.** `DATABASE_URL` es la del *pooler* de Neon y la usa la
   app. `DIRECT_URL` es la conexión directa y la usa solo la CLI de Prisma
   (`prisma.config.ts`): las migraciones no funcionan bien a través del pooler.
@@ -214,7 +218,9 @@ Un negocio de muestra que vive en producción para enseñar el producto:
 (`demo-caja@fidelifyec.com`) y siete clientes con historial, cuyas tarjetas
 tienen códigos fijos (`FL-DEMO-CAMILA`, `FL-DEMO-LUIS`…). Uno, Pedro, dejó de
 venir hace más de 30 días, para que el Inicio tenga a quién mostrar. Hay un
-cupón vigente que Andrés y Jorge ya usaron, y otro que ya terminó.
+cupón vigente que Andrés y Jorge ya usaron, y otro que ya terminó. El regalo de
+cumpleaños está activo, y Camila cumplió años hace dos días: tiene el suyo en
+la tarjeta.
 
 - **Se arma en código**, en `prisma/demo-data.ts`. Cuando una funcionalidad
   nueva necesite datos para lucirse en la demo, se agregan ahí.

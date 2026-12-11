@@ -115,7 +115,8 @@ Sin esa variable, la tarjeta de Google va sin logo.
 
 - **404 es normal**: el cliente nunca guardó la tarjeta en Google. Se ignora.
 - Si completó la tarjeta, además `POST …/addMessage` con
-  `messageType: TEXT_AND_NOTIFY`, que es lo que le hace sonar el celular.
+  `messageType: TEXT_AND_NOTIFY`, que es lo que le hace sonar el celular. Lo
+  mismo con el saludo de cumpleaños, con id `birthday-<id del cupón>`.
 
 Un mensaje del dueño ([`modulo_mensajes`](modulo_mensajes.md)) es solo ese
 `addMessage`, con id `message-<id del mensaje>`, a cada tarjeta del grupo. Un
@@ -143,12 +144,14 @@ Un pase `storeCard` firmado con `passkit-generator`.
 
 Los cupones son los que el cliente todavía puede usar, con sus fechas y su tope
 ([`modulo_cupones`](modulo_cupones.md)). **No llevan `changeMessage`**: un
-cupón nuevo aparece sin hacer sonar el celular.
+cupón nuevo aparece sin hacer sonar el celular. El de cumpleaños suena por el
+saludo, que llega como mensaje.
 
 Sellos, premios y mensajes llevan `changeMessage`: es el texto que iOS muestra
 en la pantalla bloqueada cuando ese valor cambia. En mensajes es el mensaje
 mismo (`%@`). El campo va siempre, con un texto de espera si todavía no hay
-mensajes: así el primero es un cambio de valor y suena.
+mensajes: así el primero es un cambio de valor y suena. El saludo de cumpleaños
+se guarda ahí mismo (`Pass.lastMessage`), y por eso suena igual.
 
 El ícono es obligatorio para Apple. Se usa uno de respaldo. El logo del
 negocio se lee de la base (`BusinessLogo`) y va como `logo.png` y
@@ -196,6 +199,11 @@ el sello o el canje, `CouponsService` después de canjear un cupón, y
   y se sigue.
 - **Se espera, no se lanza en segundo plano.** En un hosting serverless el
   proceso puede congelarse apenas sale la respuesta, y el aviso se perdería.
+
+`announce(passId, message)` hace lo mismo y además hace sonar el celular con
+ese mensaje. Lo usa la tarea del cupón de cumpleaños
+([`modulo_cupones`](modulo_cupones.md)). Como nadie espera, no tiene el tope de
+4 segundos.
 
 ## Un cambio en todas las tarjetas
 
