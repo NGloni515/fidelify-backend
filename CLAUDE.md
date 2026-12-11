@@ -41,7 +41,7 @@ carpeta que agrupa los repos (`../design-system.md`).
 Detalle por módulo en `agent/features/`:
 `modulo_auth.md`, `modulo_clientes.md`, `modulo_cupones.md`, `modulo_equipo.md`,
 `modulo_inicio.md`, `modulo_inscripcion.md`, `modulo_mensajes.md`,
-`modulo_sellos.md`, `modulo_wallet.md`.
+`modulo_sellos.md`, `modulo_tarjeta.md`, `modulo_wallet.md`.
 
 ## Comandos
 
@@ -145,6 +145,7 @@ src/customers/         clientes: lista, búsqueda, ficha y borrado de datos, par
 src/dashboard/         inicio del dueño: conteos, quiénes vienen más y quiénes dejaron de venir
 src/notifications/     mensajes del dueño al celular de sus clientes, con su freno
 src/coupons/           cupones: el dueño los crea y la caja los canjea
+src/card/              Mi tarjeta: nombre, premio, sellos, colores y logo, para el dueño
 src/wallet/            tarjeta en Apple Wallet y Google Wallet, y su actualización
 secrets/               certificados y llaves de Wallet en local; ignorado por git
 src/prisma/            PrismaService, módulo global, y cómo reconocer un choque de transacciones
@@ -164,11 +165,11 @@ src/common/            generación de serial y token, y la zona horaria de los n
 | `JWT_ACCESS_TTL_SECONDS`, `JWT_REFRESH_TTL_SECONDS` | duración de cada token (900 y 2592000 por defecto) |
 | `NODE_ENV` | con `production` la cookie de sesión sale `Secure` |
 | `SEED_OWNER_EMAIL`, `SEED_CASHIER_EMAIL`, `SEED_STAFF_PASSWORD` | equipo que crea el seed. Solo desarrollo |
-| `PUBLIC_API_URL` | URL pública `https://` de esta API. Sin ella las tarjetas de Apple no se actualizan |
+| `PUBLIC_API_URL` | URL pública `https://` de esta API. Sin ella las tarjetas de Apple no se actualizan, y la página pública y Google no reciben una URL del logo que funcione |
 | `GOOGLE_WALLET_*`, `APPLE_*` | credenciales de Wallet, todas opcionales. Ver `agent/features/modulo_wallet.md` |
 | `DEMO_PASSWORD` | contraseña de los dos usuarios demo. Solo la lee `npm run demo:reset` |
 | `CORS_ORIGINS` | orígenes permitidos, separados por coma. Por defecto `5173` (panel) y `5174` (página pública) |
-| `PUBLIC_WEB_URL` | URL de la página pública. Declarada y validada, todavía sin uso |
+| `PUBLIC_WEB_URL` | URL de la página pública. Arma el enlace de inscripción que Mi tarjeta convierte en QR; sin ella, el panel no lo muestra |
 
 Ver `.env.example`. Una variable nueva se declara también en
 `src/config/env.validation.ts`: así la app se niega a arrancar si falta, en vez
@@ -196,8 +197,8 @@ el `Dockerfile` de la raíz, contra una base **Neon**. Hoy en
   pública sí la llama directo: su origen tiene que estar en `CORS_ORIGINS`.
 
 Variables que el servicio necesita en Railway: `DATABASE_URL`, `DIRECT_URL`,
-`JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGINS`, `PUBLIC_API_URL` y las
-de Wallet. `NODE_ENV=production` ya lo fija la imagen; `PORT` lo pone Railway.
+`JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGINS`, `PUBLIC_API_URL`,
+`PUBLIC_WEB_URL` y las de Wallet. `NODE_ENV=production` ya lo fija la imagen; `PORT` lo pone Railway.
 
 Antes de subir un cambio al `Dockerfile` se construye y se arranca en local:
 

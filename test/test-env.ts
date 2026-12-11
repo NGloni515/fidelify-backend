@@ -29,6 +29,7 @@ export const testEnv = {
   JWT_ACCESS_SECRET: 'test-access-secret-0123456789abcdef0123',
   JWT_REFRESH_SECRET: 'test-refresh-secret-0123456789abcdef012',
   NODE_ENV: 'test',
+  PUBLIC_WEB_URL: 'http://localhost:5174',
   // Blanked so a developer's real credentials in .env never reach a test:
   // a value already in the environment wins over the file.
   ...Object.fromEntries(WALLET_ENV.map((key) => [key, ''])),

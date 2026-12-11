@@ -22,7 +22,7 @@ celular y lo que el negocio muestra como suyo.
 | Dato | Campo |
 |---|---|
 | Nombre del negocio | `Business.name` |
-| Logo | `Business.logoUrl` |
+| Logo | `BusinessLogo`, el PNG que sube el dueño |
 | Fondo | `Business.colors.background` |
 | Texto | `Business.colors.foreground` |
 | Etiquetas | `Business.colors.label` |
@@ -36,9 +36,9 @@ celular y lo que el negocio muestra como suyo.
 Reglas:
 
 - **Los colores del negocio no se corrigen.** Se usan como vienen.
-- Se guardan como hex `#RRGGBB`. Hoy **ningún DTO los valida**: ni el formato ni
-  que el texto se lea sobre el fondo. Lo segundo está sin decidir
-  ([`../design-system.md`](../design-system.md) §7).
+- Se guardan como hex `#RRGGBB`, en mayúsculas. El DTO valida el formato, no
+  que el texto se lea sobre el fondo: eso lo avisa el panel, que deja guardar
+  igual ([`../design-system.md`](../design-system.md) §2.2).
 - Si un color falta o no es un hex válido, se usa el de respaldo **solo para
   ese color** (`parseBrandColors`).
 - **La tarjeta lleva el nombre del cliente y nada más**: ni teléfono ni correo.

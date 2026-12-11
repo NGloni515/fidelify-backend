@@ -18,7 +18,7 @@ model Business {
   id        String   @id @default(uuid())
   name      String
   slug      String   @unique // printed on the counter QR: /join/:slug
-  logoUrl   String?
+  logoUrl   String? // unused since BusinessLogo; dropped once no production row is confirmed to have one
   colors    Json? // { background, foreground, label }
   plan      Plan     @default(BASIC)
   active    Boolean  @default(true)
@@ -31,6 +31,17 @@ model Business {
   customers     Customer[]
   coupons       Coupon[]
   notifications Notification[]
+  logo          BusinessLogo?
+}
+
+// Apart from Business so the image is read only where it is served.
+model BusinessLogo {
+  businessId String   @id
+  png        Bytes
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 }
 
 enum Plan {

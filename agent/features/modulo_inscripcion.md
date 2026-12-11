@@ -11,6 +11,7 @@ negocio e inscribir a un cliente. Su contraparte es
 | Archivo | Qué |
 |---|---|
 | `src/public/public.controller.ts` | Rutas bajo `/public/businesses` |
+| `src/card/card-rules.ts` | `logoUrl()`: la URL del logo |
 | `src/public/public.service.ts` | Lectura del programa, inscripción, `CONSENT_TEXT` |
 | `src/public/join.dto.ts` | Validación del formulario |
 | `src/common/serial.ts` | Genera `serialNumber` y `authToken` de la tarjeta nueva |
@@ -42,6 +43,11 @@ afuera: el `slug` no existe, el negocio está inactivo, o no tiene ningún
 programa activo.
 
 Si el negocio tiene varios programas activos se devuelve el **más antiguo**.
+
+`logoUrl` es `null` si el negocio no subió logo. Si subió uno, es
+`PUBLIC_API_URL` + `/api/public/businesses/:slug/logo.png?v=…`, y cambia cada
+vez que cambia el logo. Sin `PUBLIC_API_URL` la URL es relativa, que solo sirve
+en desarrollo, con el proxy de Vite. Ver [`modulo_tarjeta`](modulo_tarjeta.md).
 
 `consentText` viaja en la respuesta a propósito: el texto que el cliente lee y
 el que queda guardado como evidencia son el mismo, porque los dos salen de la

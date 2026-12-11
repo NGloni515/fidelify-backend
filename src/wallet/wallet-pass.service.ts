@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { logoUrl } from '../card/card-rules.js';
 import { TIME_ZONE } from '../common/time-zone.js';
 import { couponDays } from '../coupons/coupon-rules.js';
 import { openCoupons, type OpenCoupon } from '../coupons/open-coupons.js';
@@ -27,7 +29,13 @@ const SELECT = {
       stampsRequired: true,
       rewardText: true,
       business: {
-        select: { id: true, name: true, logoUrl: true, colors: true },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          colors: true,
+          logo: { select: { updatedAt: true } },
+        },
       },
     },
   },
@@ -48,7 +56,16 @@ function toWalletCoupon(coupon: OpenCoupon, now: Date): WalletCoupon {
 
 @Injectable()
 export class WalletPassService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly apiUrl: string | null;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    config: ConfigService,
+  ) {
+    const apiUrl = config.get<string>('PUBLIC_API_URL')?.trim();
+    // Google fetches the logo itself, so it only gets a public https URL.
+    this.apiUrl = apiUrl?.startsWith('https://') ? apiUrl : null;
+  }
 
   findBySerial(serialNumber: string): Promise<WalletPass> {
     return this.require({ serialNumber, status: 'ACTIVE' });
@@ -120,8 +137,12 @@ export class WalletPassService {
       coupons: pass.status === 'VOIDED' ? [] : coupons,
       program,
       business: {
+        id: business.id,
         name: business.name,
-        logoUrl: business.logoUrl,
+        logoUrl:
+          this.apiUrl && business.logo
+            ? logoUrl(this.apiUrl, business.slug, business.logo.updatedAt)
+            : null,
         colors: parseBrandColors(business.colors),
       },
     };

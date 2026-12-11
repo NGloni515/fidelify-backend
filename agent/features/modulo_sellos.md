@@ -127,9 +127,12 @@ que actualiza el saldo:
 | Ajustar | `ADJUST` | `stamps`, con su signo, y el motivo en `note` |
 
 `amount` no está en la misma unidad en todos los casos: en `STAMP` y `ADJUST`
-son sellos, en `REDEEM` son premios. Con eso el saldo se reconstruye desde los
-movimientos: `total = Σ STAMP + Σ ADJUST`, `balance = total % stampsRequired`,
-`rewardsReady = floor(total / stampsRequired) − cantidad de REDEEM`.
+son sellos, en `REDEEM` son premios. Con eso, mientras el programa no cambie
+cuántos sellos pide, el saldo se reconstruye desde los movimientos:
+`total = Σ STAMP + Σ ADJUST`, `balance = total % stampsRequired`,
+`rewardsReady = floor(total / stampsRequired) − cantidad de REDEEM`. Si el dueño
+lo cambia ([`modulo_tarjeta`](modulo_tarjeta.md)), cada tarjeta conserva sus
+sellos y sus premios, y la cuenta sigue desde ahí con el valor nuevo.
 
 Cada movimiento guarda **quién lo hizo** (`staffId`) y **en qué local**
 (`branchId`, el del usuario que tiene la sesión).

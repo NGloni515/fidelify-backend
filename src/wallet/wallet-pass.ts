@@ -21,7 +21,12 @@ export interface WalletPass {
     stampsRequired: number;
     rewardText: string;
   };
-  business: { name: string; logoUrl: string | null; colors: BrandColors };
+  business: {
+    id: string;
+    name: string;
+    logoUrl: string | null; // absolute https, for Google to fetch
+    colors: BrandColors;
+  };
 }
 
 // Days as YYYY-MM-DD in the business's time zone.

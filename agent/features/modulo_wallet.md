@@ -68,7 +68,7 @@ Las dos plataformas muestran lo mismo, tomado de `WalletPass`:
 |---|---|
 | Nombre del negocio | `Business.name` |
 | Colores | `Business.colors`; si falta o está mal formado alguno, el respaldo |
-| Logo | `Business.logoUrl`, si existe |
+| Logo | `BusinessLogo`, si el dueño subió uno ([`modulo_tarjeta`](modulo_tarjeta.md)) |
 | Nombre de la tarjeta | `Program.name` |
 | Cliente | `Customer.name` |
 | Sellos | "3 de 8" |
@@ -104,9 +104,14 @@ la API al inscribir, y no queda nada creado por enlaces que nadie abrió.
 
 ### Actualizar
 
-Tras un sello, un canje o un borrado, `PATCH …/genericobject/<id>` con lo que
-puede cambiar: los textos del saldo y de los cupones, el título (el nombre del
-cliente) y el estado. Un `PATCH` no hace sonar el celular.
+Tras un sello, un canje o un borrado, `PATCH …/genericobject/<id>` con todo lo
+que puede cambiar (`buildGoogleUpdate`): los textos del saldo, del premio y de
+los cupones, el nombre del cliente, el del negocio y el de la tarjeta, el color
+de fondo, el logo y el estado. Un `PATCH` no hace sonar el celular.
+
+Google baja el logo por su cuenta, así que solo lo recibe con una URL pública
+`https`: la de `GET /public/businesses/:slug/logo.png` sobre `PUBLIC_API_URL`.
+Sin esa variable, la tarjeta de Google va sin logo.
 
 - **404 es normal**: el cliente nunca guardó la tarjeta en Google. Se ignora.
 - Si completó la tarjeta, además `POST …/addMessage` con
@@ -145,9 +150,9 @@ en la pantalla bloqueada cuando ese valor cambia. En mensajes es el mensaje
 mismo (`%@`). El campo va siempre, con un texto de espera si todavía no hay
 mensajes: así el primero es un cambio de valor y suena.
 
-El ícono es obligatorio para Apple. Se usa uno de respaldo; el logo del negocio
-se baja de `Business.logoUrl` **solo si es PNG y responde en 3 segundos**. Un
-logo roto o lento no impide que el cliente reciba su tarjeta.
+El ícono es obligatorio para Apple. Se usa uno de respaldo. El logo del
+negocio se lee de la base (`BusinessLogo`) y va como `logo.png` y
+`logo@2x.png`; sin logo, la tarjeta muestra solo el nombre.
 
 ### Actualizar
 
@@ -192,11 +197,13 @@ el sello o el canje, `CouponsService` después de canjear un cupón, y
 - **Se espera, no se lanza en segundo plano.** En un hosting serverless el
   proceso puede congelarse apenas sale la respuesta, y el aviso se perdería.
 
-## Un cupón en todas las tarjetas
+## Un cambio en todas las tarjetas
 
 `CouponsService` llama a `WalletNotifierService.businessChanged()` después de
-crear o terminar un cupón, con el `updatedAt` de las tarjetas activas del
-negocio ya marcado.
+crear o terminar un cupón, y `CardService` después de cambiar la tarjeta o el
+logo ([`modulo_tarjeta`](modulo_tarjeta.md)). Antes, en la misma transacción
+del cambio, marcan el `updatedAt` de las tarjetas activas del negocio
+(`touchActiveCards`).
 
 - **Google**: el `PATCH` de cada tarjeta activa, de 10 en 10.
 - **Apple**: un push a cada iPhone que tiene una tarjeta del negocio.
@@ -274,12 +281,8 @@ rechaza sin dar explicación.
 - **Modo demo de Google.** Una cuenta de issuer nueva solo deja guardar
   tarjetas a sus administradores y a las cuentas de prueba. Para clientes
   reales hay que pedir acceso de publicación.
-- **Dónde se aloja el logo.** `Business.logoUrl` tiene que ser una URL pública;
-  no hay subida de imágenes.
 - **Los sellos son texto.** No hay una imagen con los círculos llenos.
-- **Cambios de marca.** Si el negocio cambia sus colores o su nombre, en Apple
-  las tarjetas ya guardadas se enteran recién en su próxima actualización; en
-  Google no se enteran, porque la actualización solo manda el saldo, los
-  cupones, el nombre y el estado.
+- **Cambiar el nombre del negocio.** No hay pantalla para hacerlo. Si se
+  cambia en la base, las tarjetas se enteran en su próxima actualización.
 - **Un botón por plataforma.** La página pública muestra los dos a cualquier
   celular.

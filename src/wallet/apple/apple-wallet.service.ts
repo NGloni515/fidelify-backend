@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PKPass } from 'passkit-generator';
+import { PrismaService } from '../../prisma/prisma.service.js';
 import { readSecret } from '../secrets.js';
 import type { WalletPass } from '../wallet-pass.js';
 import { ApnsClient } from './apns-client.js';
@@ -11,7 +12,6 @@ import {
 } from './apple-pass.js';
 import { DEFAULT_ICON } from './default-icon.js';
 
-const LOGO_TIMEOUT_MS = 3000;
 // APNs answers 410 when the device no longer has the pass.
 const APNS_UNREGISTERED = 410;
 
@@ -33,6 +33,7 @@ export class AppleWalletService {
   constructor(
     config: ConfigService,
     private readonly apns: ApnsClient,
+    private readonly prisma: PrismaService,
   ) {
     const passTypeIdentifier = config.get<string>('APPLE_PASS_TYPE_ID')?.trim();
     const teamIdentifier = config.get<string>('APPLE_TEAM_ID')?.trim();
@@ -78,7 +79,11 @@ export class AppleWalletService {
 
   async buildPass(pass: WalletPass): Promise<Buffer> {
     const { identity, certificates } = this.requireConfig();
-    const logo = await this.fetchLogo(pass.business.logoUrl);
+    const stored = await this.prisma.businessLogo.findUnique({
+      where: { businessId: pass.business.id },
+      select: { png: true },
+    });
+    const logo = stored && Buffer.from(stored.png);
     const pkpass = new PKPass(
       {
         ...DEFAULT_ICON,
@@ -122,21 +127,6 @@ export class AppleWalletService {
         .filter(({ status }) => status === wanted)
         .map(({ pushToken }) => pushToken);
     return { delivered: withStatus(200), gone: withStatus(APNS_UNREGISTERED) };
-  }
-
-  // A broken or slow logo must not stop the customer from getting the card.
-  private async fetchLogo(logoUrl: string | null): Promise<Buffer | null> {
-    if (!logoUrl) return null;
-    try {
-      const res = await fetch(logoUrl, {
-        signal: AbortSignal.timeout(LOGO_TIMEOUT_MS),
-      });
-      const isPng = res.headers.get('content-type')?.includes('image/png');
-      if (!res.ok || !isPng) return null;
-      return Buffer.from(await res.arrayBuffer());
-    } catch {
-      return null;
-    }
   }
 
   private requireConfig(): AppleConfig {

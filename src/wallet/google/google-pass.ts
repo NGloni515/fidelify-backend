@@ -46,6 +46,15 @@ export function buildGoogleClass(issuerId: string, pass: WalletPass) {
 export function buildGoogleUpdate(pass: WalletPass) {
   return {
     state: pass.voided ? 'INACTIVE' : 'ACTIVE',
+    cardTitle: localized(pass.business.name),
+    subheader: localized(pass.program.name),
+    hexBackgroundColor: pass.business.colors.background,
+    ...(pass.business.logoUrl && {
+      logo: {
+        sourceUri: { uri: pass.business.logoUrl },
+        contentDescription: localized(pass.business.name),
+      },
+    }),
     header: localized(pass.customerName ?? VOIDED_TEXT),
     textModulesData: [
       { id: 'stamps', header: 'Sellos', body: stampsText(pass) },
@@ -72,15 +81,6 @@ export function buildGoogleObject(issuerId: string, pass: WalletPass) {
   return {
     id: googleObjectId(issuerId, pass.id),
     classId: googleClassId(issuerId, pass.program.id),
-    cardTitle: localized(pass.business.name),
-    subheader: localized(pass.program.name),
-    hexBackgroundColor: pass.business.colors.background,
-    ...(pass.business.logoUrl && {
-      logo: {
-        sourceUri: { uri: pass.business.logoUrl },
-        contentDescription: localized(pass.business.name),
-      },
-    }),
     barcode: {
       type: 'QR_CODE',
       value: pass.serialNumber,

@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { logoUrl } from '../card/card-rules.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { newAuthToken, newSerialNumber } from '../common/serial.js';
 import { JoinDto } from './join.dto.js';
@@ -8,17 +10,19 @@ export const CONSENT_TEXT =
 
 @Injectable()
 export class PublicService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+  ) {}
 
-  /** Datos que la página pública necesita para mostrar el programa. */
   async getProgramBySlug(slug: string) {
     const business = await this.prisma.business.findFirst({
       where: { slug, active: true },
       select: {
         name: true,
         slug: true,
-        logoUrl: true,
         colors: true,
+        logo: { select: { updatedAt: true } },
         programs: {
           where: { active: true },
           orderBy: { createdAt: 'asc' },
@@ -36,14 +40,30 @@ export class PublicService {
     const program = business?.programs[0];
     if (!business || !program)
       throw new NotFoundException('Negocio no encontrado');
-    const { programs: _programs, ...rest } = business;
-    return { business: rest, program, consentText: CONSENT_TEXT };
+    const apiUrl = this.config.get<string>('PUBLIC_API_URL') ?? null;
+    return {
+      business: {
+        name: business.name,
+        slug: business.slug,
+        logoUrl: business.logo
+          ? logoUrl(apiUrl, business.slug, business.logo.updatedAt)
+          : null,
+        colors: business.colors,
+      },
+      program,
+      consentText: CONSENT_TEXT,
+    };
   }
 
-  /**
-   * Inscribe al cliente (o lo reconoce por su teléfono) y le crea su pase.
-   * Si ya estaba inscrito, devuelve el pase existente en lugar de duplicarlo.
-   */
+  async logo(slug: string): Promise<Buffer> {
+    const logo = await this.prisma.businessLogo.findFirst({
+      where: { business: { slug, active: true } },
+      select: { png: true },
+    });
+    if (!logo) throw new NotFoundException('Logo no encontrado');
+    return Buffer.from(logo.png);
+  }
+
   async join(slug: string, dto: JoinDto) {
     const { program } = await this.getProgramBySlug(slug);
     const business = await this.prisma.business.findUniqueOrThrow({
@@ -89,7 +109,6 @@ export class PublicService {
         serialNumber: pass.serialNumber,
         balance: pass.balance,
         stampsRequired: program.stampsRequired,
-        // Links para agregar el pase. Se implementan en el módulo wallet.
         appleWalletUrl: `/api/wallet/apple/${pass.serialNumber}`,
         googleWalletUrl: `/api/wallet/google/${pass.serialNumber}`,
       };
